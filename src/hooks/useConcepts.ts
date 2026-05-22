@@ -23,6 +23,12 @@ export function useConcepts() {
   return useQuery<Concept[]>({
     queryKey: ['concepts'],
     queryFn: () => getConcepts(),
+    // Always refetch on mount: Next.js 15 App Router can restore routes from its
+    // router cache without remounting client components, which means TQ's
+    // isInvalidated flag is never checked and the stale query is never refetched.
+    // refetchOnMount: 'always' bypasses that mechanism entirely.
+    // See docs/bugs/stale-views-after-concept-creation.md
+    refetchOnMount: 'always',
   })
 }
 
@@ -58,17 +64,20 @@ export function useCreateConcept() {
   return useMutation({
     mutationFn: (input: ConceptInput) => createConcept(input),
     onSuccess: () => {
-      console.log('[redirect] useCreateConcept.onSuccess — firing invalidateQueries × 4', performance.now())
+      console.log('[redirect] useCreateConcept.onSuccess — firing invalidateQueries × 5', performance.now())
       // refetchType: 'none' marks queries stale WITHOUT starting refetch network requests.
       // The default refetchType: 'active' would immediately fire Server Action calls
       // whose responses can arrive mid-transition (100-500ms later on production Neon),
       // causing TQ's useSyncExternalStore subscribers to fire high-priority React updates
       // that interrupt Next.js's startTransition-wrapped RSC navigation.
-      // Stale queries will refetch automatically on next component mount or window focus.
-      qc.invalidateQueries({ queryKey: ['concepts'], refetchType: 'none' })
-      qc.invalidateQueries({ queryKey: ['subjects'], refetchType: 'none' })
-      qc.invalidateQueries({ queryKey: ['topics'], refetchType: 'none' })
-      qc.invalidateQueries({ queryKey: ['tags'], refetchType: 'none' })
+      // Views refetch via refetchOnMount: 'always' on useConcepts() instead.
+      // See docs/bugs/redirect-new-concept-navigation.md (Attempt 9) and
+      //     docs/bugs/stale-views-after-concept-creation.md (Attempt 1).
+      qc.invalidateQueries({ queryKey: ['concepts'],  refetchType: 'none' })
+      qc.invalidateQueries({ queryKey: ['subjects'],  refetchType: 'none' })
+      qc.invalidateQueries({ queryKey: ['topics'],    refetchType: 'none' })
+      qc.invalidateQueries({ queryKey: ['subtopics'], refetchType: 'none' })
+      qc.invalidateQueries({ queryKey: ['tags'],      refetchType: 'none' })
       console.log('[redirect] invalidation calls dispatched', performance.now())
     },
   })
@@ -84,6 +93,7 @@ export function useUpdateConcept() {
       qc.invalidateQueries({ queryKey: ['concepts', id] })
       qc.invalidateQueries({ queryKey: ['subjects'] })
       qc.invalidateQueries({ queryKey: ['topics'] })
+      qc.invalidateQueries({ queryKey: ['subtopics'] })
       qc.invalidateQueries({ queryKey: ['tags'] })
     },
   })
@@ -97,6 +107,7 @@ export function useDeleteConcept() {
       qc.invalidateQueries({ queryKey: ['concepts'] })
       qc.invalidateQueries({ queryKey: ['subjects'] })
       qc.invalidateQueries({ queryKey: ['topics'] })
+      qc.invalidateQueries({ queryKey: ['subtopics'] })
       qc.invalidateQueries({ queryKey: ['tags'] })
     },
   })

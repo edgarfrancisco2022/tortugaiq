@@ -72,6 +72,7 @@ export function ConceptFormProvider({ children }: { children: React.ReactNode })
   function openConceptForm(c?: Concept | null) {
     qc.invalidateQueries({ queryKey: ['subjects'] })
     qc.invalidateQueries({ queryKey: ['topics'] })
+    qc.invalidateQueries({ queryKey: ['subtopics'] })
     qc.invalidateQueries({ queryKey: ['tags'] })
     setConcept(c ?? null)
     setOpen(true)

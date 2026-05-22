@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, Suspense } from 'react'
+import { useState, useEffect, useRef, useMemo, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useConcepts, useUpdateConceptField, useUpdateConceptContent, useIncrementReview, useDecrementReview } from '@/hooks/useConcepts'
@@ -64,52 +64,48 @@ function FocusMode() {
   // Only one section active at a time: null | 'mvk' | 'notes' | 'references'
   const [activeSection, setActiveSection] = useState<'mvk' | 'notes' | 'references' | null>(null)
 
-  // currentIndex is local state — the authoritative position in the filtered list.
-  // Using local state (instead of deriving from the URL param) means setSort() and
-  // setCurrentIndex(0) are batched in one React render, so there is no flash of a
-  // wrong position number when the sort option changes.
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const backRestoring = useRef(false)
+  const [currentConceptId, setCurrentConceptId] = useState<string | null>(null)
 
-  // On first data load, restore position from the URL ?id= param (back-navigation only).
-  // On a fresh page load / refresh, ignore the param and reset to index 0.
-  // Also check __cvBackPending so a stale cv-back entry (e.g. from a prior
-  // cache-served back-nav) doesn't trigger false restoration on a fresh mount.
+  const currentIndex = useMemo(() => {
+    if (!currentConceptId || filtered.length === 0) return 0
+    const idx = filtered.findIndex(c => c.id === currentConceptId)
+    return idx >= 0 ? idx : 0
+  }, [currentConceptId, filtered])
+
+  // On first data load, restore position from the URL ?id= param.
+  // The browser history naturally preserves the ?id= set by goTo() when navigating back,
+  // so we just honour it — no need to distinguish back-nav from fresh load via cv-back.
+  // If the concept is not found (deleted or filtered out) we strip the stale param.
   const currentId = searchParams.get('id')
   const initializedFromUrlRef = useRef(false)
   useEffect(() => {
     if (!initializedFromUrlRef.current && filtered.length > 0) {
       initializedFromUrlRef.current = true
-      const isBackNav =
-        typeof window !== 'undefined' &&
-        !!sessionStorage.getItem('cv-back') &&
-        !!(window as any).__cvBackPending
-      if (isBackNav && currentId) {
+      if (currentId) {
         const idx = filtered.findIndex((c) => c.id === currentId)
-        if (idx > 0) {
-          backRestoring.current = true
-          setCurrentIndex(idx)
+        if (idx >= 0) {
+          setCurrentConceptId(currentId)
+        } else {
+          // Concept not in filtered (deleted or doesn't match current filters) — strip param
+          router.replace('/app/focus')
         }
-      } else if (currentId) {
-        // Fresh load — strip the stale ?id= param so the URL matches index 0
-        router.replace('/app/focus')
       }
     }
   }, [filtered, currentId, router])
 
-  // Reset to first element whenever the filtered list changes (filter or sort change).
-  // Skips on initial render and back-navigation restoration.
-  const isFirstRenderFilter = useRef(true)
+  // Reset to first element when the user changes filters.
+  // Sort resets are handled directly in setSort() for synchronous batching.
+  // Reference comparison instead of a boolean ref: prevents React Strict Mode's
+  // double-invocation from resetting position when TQ cache data is already loaded.
+  const prevFiltersRef = useRef<FilterState | null>(null)
   useEffect(() => {
-    if (isFirstRenderFilter.current) { isFirstRenderFilter.current = false; return }
-    if (backRestoring.current) { backRestoring.current = false; return }
-    setCurrentIndex(0)
-  }, [filtered])
+    const prev = prevFiltersRef.current
+    prevFiltersRef.current = filters
+    if (prev === null || prev === filters) return
+    setCurrentConceptId(null)
+  }, [filters])
 
-  // Clamp to a valid index when the filtered list shrinks (e.g. after adding a filter).
-  const safeIndex = filtered.length === 0 ? 0 : Math.min(currentIndex, filtered.length - 1)
-
-  const concept = filtered[safeIndex] ?? null
+  const concept = filtered[currentIndex] ?? null
   const conceptSubject = concept ? subjects.find((s) => s.id === concept.subjectId) : null
 
   // Registry ref: inline assignment keeps closure fresh every render.
@@ -164,17 +160,17 @@ function FocusMode() {
     const c = filtered[idx]
     if (!c) return
     setActiveSection(null)
-    setCurrentIndex(idx)
+    setCurrentConceptId(c.id)
     const params = new URLSearchParams({ id: c.id })
     router.replace(`/app/focus?${params.toString()}`)
   }
 
   // Changing sort resets position to the first element of the newly sorted list.
-  // setSortRaw + setCurrentIndex(0) are batched together by React 18 — single render,
+  // setSortRaw + setCurrentConceptId(null) are batched together by React 18 — single render,
   // no intermediate flash of a wrong position number.
   function setSort(newSort: string) {
     setSortRaw(newSort)
-    setCurrentIndex(0)
+    setCurrentConceptId(null)
   }
 
   function toggleSection(section: 'mvk' | 'notes' | 'references') {
@@ -185,8 +181,8 @@ function FocusMode() {
   // reads current values. Crucially, goTo is included here — if it were captured only
   // at mount time it would close over the initial (possibly empty or partial) filtered
   // list, causing arrow-key navigation to stop working after data loads or sort changes.
-  const stateRef = useRef({ filtered, currentIndex: safeIndex, filters, sort, goTo })
-  stateRef.current = { filtered, currentIndex: safeIndex, filters, sort, goTo }
+  const stateRef = useRef({ filtered, currentIndex, filters, sort, goTo })
+  stateRef.current = { filtered, currentIndex, filters, sort, goTo }
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -266,18 +262,18 @@ function FocusMode() {
           {/* Navigation */}
           <div className="flex items-center justify-between mb-6">
             <button
-              onClick={() => goTo(safeIndex - 1)}
-              disabled={safeIndex === 0}
+              onClick={() => goTo(currentIndex - 1)}
+              disabled={currentIndex === 0}
               className="flex items-center gap-1 text-sm text-gray-500 hover:text-blue-600 disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               ← Prev
             </button>
             <span className="text-sm text-gray-400">
-              {safeIndex + 1} / {filtered.length}
+              {currentIndex + 1} / {filtered.length}
             </span>
             <button
-              onClick={() => goTo(safeIndex + 1)}
-              disabled={safeIndex === filtered.length - 1}
+              onClick={() => goTo(currentIndex + 1)}
+              disabled={currentIndex === filtered.length - 1}
               className="flex items-center gap-1 text-sm text-gray-500 hover:text-blue-600 disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               Next →
