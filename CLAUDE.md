@@ -231,7 +231,7 @@ Renders: `Sidebar` (fixed left, collapsible) + `StudySessionBar` (fixed top) + `
 
 ### ConceptView (`/app/concepts/[conceptId]`)
 
-- Three sections: MVK (blue tint), Notes, References — each with MarkdownEditor (Code/Preview toggle)
+- Three sections: MVK (blue tint), Notes, References — each with MarkdownEditor (Write/Preview/Split modes with scroll sync)
 - Keyboard: `Backspace` back, `+/=` increment review, `-` decrement review
 - Navigating away while any editor is dirty triggers `UnsavedChangesDialog`
 
@@ -467,7 +467,7 @@ All UI components are Client Components (`'use client'`) unless noted. They rece
 | `Sidebar.tsx`              | Fixed left nav; collapsible; subject links; sign-out                                             |
 | `StudySessionBar.tsx`      | Fixed top bar; time presets (+15m, +30m, +1h, +2h); subject selector; wired to `addStudySession` |
 | `ConceptForm.tsx`          | Create/edit concept modal; `createConcept`/`updateConcept`; uses `CreatableMultiSelect`          |
-| `MarkdownEditor.tsx`       | Code/Preview toggle; integrates with `DirtyStateProvider`; no image support                      |
+| `MarkdownEditor.tsx`       | Write/Preview/Split view with scroll sync between modes; icon mode buttons (lucide-react); integrates with `DirtyStateProvider`; no image support |
 | `InlineEditor.tsx`         | Compact inline editor used inside `MvkDrawer`; resize affordance                                 |
 | `MvkDrawer.tsx`            | Floating MVK panel; resizable (height in `localStorage`); uses `InlineEditor`                    |
 | `FilterSortBar.tsx`        | Filter/sort dropdowns for SubjectView and ListMode                                               |
@@ -511,7 +511,8 @@ All UI components are Client Components (`'use client'`) unless noted. They rece
 | `validations.ts`    | Zod schemas for all server action inputs                                                                                                       |
 | `posts.ts`          | Blog post parsing (`getAllPosts`, `getPost`, `formatPostDate`) using Node `fs`                                                                 |
 | `subject-colors.ts` | `SUBJECT_COLORS` array + `getSubjectColor(id)` for consistent badge colors                                                                     |
-| `md-config.tsx`     | Centralized markdown config: custom `remarkMark` plugin (`==text==` highlight), `MD_PLUGINS` array, `mdComponents` map (Mermaid block support) |
+| `md-config.tsx`     | Centralized markdown config: `remarkMark`, `remarkCallouts`, `remarkCodeMeta`, `remarkHeadingIds` plugins; `MD_PLUGINS` array; `mdComponents` map (Mermaid, code blocks, inline code) |
+| `markdown-toc.ts`   | TOC generation: `slugifyHeading`, `extractHeadings`, `replaceToc` — replaces `[toc]` at render time; slug logic must stay in sync with `remarkHeadingIds` in `md-config.tsx` |
 
 ---
 

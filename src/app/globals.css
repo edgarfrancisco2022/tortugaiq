@@ -125,3 +125,56 @@ input[type="search"]::-webkit-search-cancel-button {
   overflow-x: auto;
   display: block;
 }
+
+/* KaTeX block math: scroll horizontally rather than overflow the layout */
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+/* Table header background */
+.prose thead tr th {
+  background-color: rgb(249 250 251);
+}
+
+/* ── Callouts (:::note, :::tip, :::warning, :::danger, :::intuition, :::example) ── */
+.tq-callout {
+  margin: 1rem 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(229 231 235);
+  padding: 0.85rem 1rem;
+}
+.tq-callout::before {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Suppress the prose margin on the first paragraph inside a callout */
+.tq-callout > p:first-child {
+  margin-top: 0;
+}
+.tq-callout > p:last-child {
+  margin-bottom: 0;
+}
+
+.tq-callout-note      { border-color: rgb(191 219 254); background: rgb(239 246 255); }
+.tq-callout-note::before      { content: 'Note';       color: rgb(37 99 235); }
+
+.tq-callout-tip       { border-color: rgb(187 247 208); background: rgb(240 253 244); }
+.tq-callout-tip::before       { content: 'Tip';        color: rgb(22 163 74); }
+
+.tq-callout-warning   { border-color: rgb(253 230 138); background: rgb(254 252 232); }
+.tq-callout-warning::before   { content: 'Warning';    color: rgb(202 138 4); }
+
+.tq-callout-danger    { border-color: rgb(254 202 202); background: rgb(254 242 242); }
+.tq-callout-danger::before    { content: 'Danger';     color: rgb(220 38 38); }
+
+.tq-callout-intuition { border-color: rgb(196 181 253); background: rgb(245 243 255); }
+.tq-callout-intuition::before { content: 'Intuition';  color: rgb(124 58 237); }
+
+.tq-callout-example   { border-color: rgb(165 243 252); background: rgb(236 254 255); }
+.tq-callout-example::before   { content: 'Example';    color: rgb(8 145 178); }

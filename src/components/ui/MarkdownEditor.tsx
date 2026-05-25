@@ -1,10 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { PenLine, Eye, Columns2 } from 'lucide-react'
 import MarkdownHelpPanel from './MarkdownHelpPanel'
 import { useDirtyState } from '@/components/providers/DirtyStateProvider'
 import { MD_PLUGINS, mdComponents } from '@/lib/md-config'
+import { normalizeMarkdownForPreview } from '@/lib/markdown-normalize'
+import { replaceToc } from '@/lib/markdown-toc'
 
 export const MVK_EDIT_PLACEHOLDER = `The MVK should help your future self quickly recover the idea without rereading your notes or researching it all over again.
 
@@ -108,6 +111,41 @@ export const MVK_GUIDANCE_DISPLAY = (
   </div>
 )
 
+// Scroll ratio helpers — pure functions, no state
+function getScrollRatio(el: HTMLElement): number {
+  const max = el.scrollHeight - el.clientHeight
+  return max > 0 ? el.scrollTop / max : 0
+}
+function applyScrollRatio(el: HTMLElement, ratio: number): void {
+  const max = el.scrollHeight - el.clientHeight
+  if (max > 0) el.scrollTop = ratio * max
+}
+
+// Internal preview renderer shared by Preview tab and Split pane
+function MarkdownPreview({ value }: { value: string }) {
+  return (
+    <div className="p-4 prose prose-sm prose-neutral max-w-none overflow-x-auto tq-markdown">
+      {value ? (
+        <ReactMarkdown
+          remarkPlugins={MD_PLUGINS.remark}
+          rehypePlugins={MD_PLUGINS.rehype}
+          components={mdComponents}
+        >
+          {replaceToc(normalizeMarkdownForPreview(value))}
+        </ReactMarkdown>
+      ) : (
+        <p className="text-gray-400 italic text-sm m-0">Nothing to preview.</p>
+      )}
+    </div>
+  )
+}
+
+const VIEW_MODES = [
+  { mode: 'code' as const,    Icon: PenLine,  label: 'Write'   },
+  { mode: 'preview' as const, Icon: Eye,      label: 'Preview' },
+  { mode: 'split' as const,   Icon: Columns2, label: 'Split'   },
+]
+
 interface Props {
   content?: string
   placeholder?: string
@@ -117,9 +155,8 @@ interface Props {
 }
 
 /**
- * Full markdown editor with Code/Preview toggle.
- * Instead of calling a store action directly, calls onSave(value) so callers
- * can wire it to a TanStack Query mutation.
+ * Full markdown editor with Write / Preview / Split modes and scroll sync.
+ * Calls onSave(value) so callers can wire it to a TanStack Query mutation.
  */
 export default function MarkdownEditor({
   content = '',
@@ -130,9 +167,14 @@ export default function MarkdownEditor({
 }: Props) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState('')
-  const [viewMode, setViewMode] = useState<'code' | 'preview'>('code')
+  const [viewMode, setViewMode] = useState<'code' | 'preview' | 'split'>('code')
   const [showHelp, setShowHelp] = useState(false)
   const { setDirty } = useDirtyState()
+
+  const textareaRef    = useRef<HTMLTextAreaElement>(null)
+  const previewRef     = useRef<HTMLDivElement>(null)
+  const scrollRatioRef = useRef(0)
+  const isSyncingRef   = useRef(false)
 
   // Report dirty state whenever draft diverges from saved content while editing
   useEffect(() => {
@@ -147,9 +189,22 @@ export default function MarkdownEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Scroll sync on mode switch — one tick ensures the incoming pane has its final scrollHeight
+  useEffect(() => {
+    setTimeout(() => {
+      if ((viewMode === 'preview' || viewMode === 'split') && previewRef.current) {
+        applyScrollRatio(previewRef.current, scrollRatioRef.current)
+      }
+      if ((viewMode === 'code' || viewMode === 'split') && textareaRef.current) {
+        applyScrollRatio(textareaRef.current, scrollRatioRef.current)
+      }
+    }, 0)
+  }, [viewMode])
+
   function startEdit() {
     setDraft(content)
     setViewMode('code')
+    scrollRatioRef.current = 0
     setIsEditing(true)
   }
 
@@ -162,6 +217,26 @@ export default function MarkdownEditor({
   function handleCancel() {
     setDirty(false)
     setIsEditing(false)
+  }
+
+  function handleTextareaScroll(e: React.UIEvent<HTMLTextAreaElement>) {
+    if (isSyncingRef.current) return
+    scrollRatioRef.current = getScrollRatio(e.currentTarget)
+    if (viewMode === 'split' && previewRef.current) {
+      isSyncingRef.current = true
+      applyScrollRatio(previewRef.current, scrollRatioRef.current)
+      requestAnimationFrame(() => { isSyncingRef.current = false })
+    }
+  }
+
+  function handlePreviewScroll(e: React.UIEvent<HTMLDivElement>) {
+    if (isSyncingRef.current) return
+    scrollRatioRef.current = getScrollRatio(e.currentTarget)
+    if (viewMode === 'split' && textareaRef.current) {
+      isSyncingRef.current = true
+      applyScrollRatio(textareaRef.current, scrollRatioRef.current)
+      requestAnimationFrame(() => { isSyncingRef.current = false })
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -197,14 +272,14 @@ export default function MarkdownEditor({
             Edit
           </button>
         </div>
-        <div className="p-4 prose prose-sm prose-neutral max-w-none min-h-[64px] overflow-x-auto">
+        <div className="p-4 prose prose-sm prose-neutral max-w-none min-h-[64px] overflow-x-auto tq-markdown">
           {content ? (
             <ReactMarkdown
               remarkPlugins={MD_PLUGINS.remark}
               rehypePlugins={MD_PLUGINS.rehype}
               components={mdComponents}
             >
-              {content}
+              {replaceToc(normalizeMarkdownForPreview(content))}
             </ReactMarkdown>
           ) : (
             <div>
@@ -223,18 +298,20 @@ export default function MarkdownEditor({
   return (
     <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 bg-gray-50">
-        <div className="flex gap-1">
-          {(['code', 'preview'] as const).map((mode) => (
+        <div className="flex gap-0.5">
+          {VIEW_MODES.map(({ mode, Icon, label }) => (
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
-              className={`text-xs px-3 py-1 rounded-md font-medium capitalize transition-colors ${
+              title={label}
+              aria-label={label}
+              className={`p-1.5 rounded transition-colors ${
                 viewMode === mode
                   ? 'bg-white text-gray-900 shadow-sm border border-gray-200'
-                  : 'text-gray-500 hover:text-gray-700'
+                  : 'text-gray-400 hover:text-gray-700'
               }`}
             >
-              {mode}
+              <Icon size={14} />
             </button>
           ))}
         </div>
@@ -269,29 +346,41 @@ export default function MarkdownEditor({
 
       {showHelp && <MarkdownHelpPanel onClose={() => setShowHelp(false)} />}
 
-      {viewMode === 'code' ? (
+      {viewMode === 'split' ? (
+        <div className="flex flex-col sm:flex-row sm:h-[22rem]">
+          <textarea
+            ref={textareaRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onScroll={handleTextareaScroll}
+            className="w-full sm:w-1/2 h-[22rem] sm:h-full p-4 text-sm font-mono text-gray-800 focus:outline-none resize-none leading-relaxed overflow-y-auto border-b sm:border-b-0 sm:border-r border-gray-200"
+            placeholder={editPlaceholder ?? placeholder}
+            autoFocus
+          />
+          <div
+            ref={previewRef}
+            onScroll={handlePreviewScroll}
+            className="w-full sm:w-1/2 h-[22rem] sm:h-full overflow-y-auto"
+          >
+            <MarkdownPreview value={draft} />
+          </div>
+        </div>
+      ) : viewMode === 'code' ? (
         <textarea
+          ref={textareaRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
+          onScroll={handleTextareaScroll}
           className="w-full p-4 text-sm font-mono text-gray-800 focus:outline-none resize-none leading-relaxed"
           rows={14}
           placeholder={editPlaceholder ?? placeholder}
           autoFocus
         />
       ) : (
-        <div className="p-4 prose prose-sm prose-neutral max-w-none min-h-[80px] overflow-x-auto">
-          {draft ? (
-            <ReactMarkdown
-              remarkPlugins={MD_PLUGINS.remark}
-              rehypePlugins={MD_PLUGINS.rehype}
-              components={mdComponents}
-            >
-              {draft}
-            </ReactMarkdown>
-          ) : (
-            <p className="text-gray-400 italic text-sm m-0">Nothing to preview.</p>
-          )}
+        <div ref={previewRef} onScroll={handlePreviewScroll} className="min-h-[80px] overflow-x-auto">
+          <MarkdownPreview value={draft} />
         </div>
       )}
     </div>

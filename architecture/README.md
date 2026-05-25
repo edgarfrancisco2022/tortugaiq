@@ -61,6 +61,7 @@ graph TB
 | [08](./08-views-and-components.md) | Views & Components | What does each screen do? What components exist? | You're building or modifying UI |
 | [09](./09-security.md) | Security | What protects user data? What are the gaps? | You're reviewing risk or adding sensitive features |
 | [10](./10-deployment.md) | Deployment | How does this get to production? | You're deploying or changing infrastructure |
+| [11](./11-markdown-editor.md) | Markdown Editor | How does technical Markdown rendering work? | You're modifying notes, Markdown, math, diagrams, or code rendering |
 
 ---
 

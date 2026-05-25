@@ -1,10 +1,28 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { PenLine, Eye } from 'lucide-react'
 import MarkdownHelpPanel from './MarkdownHelpPanel'
 import { useDirtyState } from '@/components/providers/DirtyStateProvider'
 import { MD_PLUGINS, mdComponents } from '@/lib/md-config'
+import { normalizeMarkdownForPreview } from '@/lib/markdown-normalize'
+import { replaceToc } from '@/lib/markdown-toc'
+
+// Scroll ratio helpers — pure functions, no state
+function getScrollRatio(el: HTMLElement): number {
+  const max = el.scrollHeight - el.clientHeight
+  return max > 0 ? el.scrollTop / max : 0
+}
+function applyScrollRatio(el: HTMLElement, ratio: number): void {
+  const max = el.scrollHeight - el.clientHeight
+  if (max > 0) el.scrollTop = ratio * max
+}
+
+const INLINE_MODES = [
+  { mode: 'code' as const,    Icon: PenLine, label: 'Write'   },
+  { mode: 'preview' as const, Icon: Eye,     label: 'Preview' },
+]
 
 interface Props {
   content?: string
@@ -45,6 +63,10 @@ export default function InlineEditor({
   const [showHelp, setShowHelp] = useState(false)
   const { setDirty } = useDirtyState()
 
+  const textareaRef    = useRef<HTMLTextAreaElement>(null)
+  const previewRef     = useRef<HTMLDivElement>(null)
+  const scrollRatioRef = useRef(0)
+
   // Report dirty state whenever draft diverges from saved content while editing
   useEffect(() => {
     if (isEditing) {
@@ -58,9 +80,22 @@ export default function InlineEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Scroll sync on mode switch — apply stored ratio to the newly visible pane
+  useEffect(() => {
+    setTimeout(() => {
+      if (viewMode === 'preview' && previewRef.current) {
+        applyScrollRatio(previewRef.current, scrollRatioRef.current)
+      }
+      if (viewMode === 'code' && textareaRef.current) {
+        applyScrollRatio(textareaRef.current, scrollRatioRef.current)
+      }
+    }, 0)
+  }, [viewMode])
+
   function startEdit() {
     setDraft(content)
     setViewMode('code')
+    scrollRatioRef.current = 0
     setIsEditing(true)
   }
 
@@ -74,6 +109,14 @@ export default function InlineEditor({
     setDraft(content)
     setDirty(false)
     setIsEditing(false)
+  }
+
+  function handleTextareaScroll(e: React.UIEvent<HTMLTextAreaElement>) {
+    scrollRatioRef.current = getScrollRatio(e.currentTarget)
+  }
+
+  function handlePreviewScroll(e: React.UIEvent<HTMLDivElement>) {
+    scrollRatioRef.current = getScrollRatio(e.currentTarget)
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -111,15 +154,15 @@ export default function InlineEditor({
           Edit
         </button>
         {/* Scrollable content fills full height */}
-        <div className="flex-1 min-h-0 px-4 pt-2 pb-3 overflow-auto overscroll-none">
+        <div ref={previewRef} onScroll={handlePreviewScroll} className="flex-1 min-h-0 px-4 pt-2 pb-3 overflow-auto overscroll-none">
           {content ? (
-            <div className="prose prose-xs prose-neutral max-w-none text-sm">
+            <div className="prose prose-xs prose-neutral max-w-none text-sm tq-markdown">
               <ReactMarkdown
                 remarkPlugins={MD_PLUGINS.remark}
                 rehypePlugins={MD_PLUGINS.rehype}
                 components={mdComponents}
               >
-                {content}
+                {replaceToc(normalizeMarkdownForPreview(content))}
               </ReactMarkdown>
             </div>
           ) : (
@@ -153,17 +196,19 @@ export default function InlineEditor({
         {/* Controls row — full width, vertically centered in h-10 */}
         <div className="flex items-center w-full">
           <div className="flex gap-0.5">
-            {(['code', 'preview'] as const).map((mode) => (
+            {INLINE_MODES.map(({ mode, Icon, label }) => (
               <button
                 key={mode}
                 onClick={() => setViewMode(mode)}
-                className={`text-xs px-2.5 py-1 rounded font-medium capitalize transition-colors ${
+                title={label}
+                aria-label={label}
+                className={`p-1.5 rounded transition-colors ${
                   viewMode === mode
-                    ? 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                    ? 'bg-gray-100 text-gray-900 shadow-sm border border-gray-200'
                     : 'text-gray-400 hover:text-gray-600'
                 }`}
               >
-                {mode}
+                <Icon size={13} />
               </button>
             ))}
           </div>
@@ -198,23 +243,29 @@ export default function InlineEditor({
       {showHelp && <MarkdownHelpPanel onClose={() => setShowHelp(false)} />}
       {viewMode === 'code' ? (
         <textarea
+          ref={textareaRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
+          onScroll={handleTextareaScroll}
           className="w-full px-4 py-3 text-sm font-mono text-gray-800 focus:outline-none resize-none leading-relaxed overflow-y-auto overscroll-none flex-1 min-h-0"
           rows={4}
           placeholder={editPlaceholder ?? placeholder}
           autoFocus
         />
       ) : (
-        <div className="px-4 py-3 overflow-auto overscroll-none flex-1 min-h-0 prose prose-xs prose-neutral max-w-none text-sm">
+        <div
+          ref={previewRef}
+          onScroll={handlePreviewScroll}
+          className="px-4 py-3 overflow-auto overscroll-none flex-1 min-h-0 prose prose-xs prose-neutral max-w-none text-sm tq-markdown"
+        >
           {draft ? (
             <ReactMarkdown
               remarkPlugins={MD_PLUGINS.remark}
               rehypePlugins={MD_PLUGINS.rehype}
               components={mdComponents}
             >
-              {draft}
+              {replaceToc(normalizeMarkdownForPreview(draft))}
             </ReactMarkdown>
           ) : (
             <p className="text-gray-400 italic text-sm m-0">Nothing to preview.</p>
