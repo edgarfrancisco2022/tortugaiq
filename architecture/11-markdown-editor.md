@@ -232,6 +232,41 @@ Code block containers (`MarkdownPre`) use `not-prose` to opt out of typography s
 
 Icons come from `lucide-react`, which is already installed.
 
+---
+
+## Fullscreen Mode (Update 3)
+
+`MarkdownEditor` supports a fullscreen writing mode that expands the editor to cover the entire viewport, including the Sidebar and StudySessionBar.
+
+### Behavior
+
+- A `Maximize2` icon button appears in the editor toolbar (between "Markdown Help" and the Cancel/Save group), visible only while editing.
+- Clicking it switches the editor to a `fixed inset-0 z-50` overlay, covering all other UI (`z-50` beats the StudySessionBar at `z-30`).
+- The toolbar remains pinned at the top (`shrink-0`). The content area expands to fill the remaining viewport height.
+- Pressing `Escape` or clicking the `Minimize2` button exits fullscreen and returns to the inline editor.
+- Saving or cancelling also exits fullscreen.
+
+### Implementation
+
+**State:** `isFullscreen: boolean` — internal to `MarkdownEditor`. No new props.
+
+**Escape key:** A `useEffect` attaches a capture-phase `keydown` listener while `isFullscreen` is true. Uses the capture phase (`addEventListener(..., true)`) to intercept `Escape` before ConceptView's document-level handlers fire. Calls `e.stopPropagation()`.
+
+**Outer wrapper class:**
+- Normal: `bg-white border border-gray-200 rounded-xl overflow-hidden`
+- Fullscreen: `fixed inset-0 z-50 bg-white flex flex-col`
+
+**Content area heights in fullscreen:**
+
+| Mode | Normal | Fullscreen |
+|---|---|---|
+| Split container | `sm:h-[22rem]` | `flex-1 min-h-0` |
+| Split halves | `h-[22rem] sm:h-full` | `h-1/2 sm:h-full` |
+| Code (textarea) | `rows={14}` | `flex-1 min-h-0` (CSS overrides rows) |
+| Preview | `min-h-[80px]` | `flex-1 overflow-y-auto` |
+
+**`InlineEditor` is unaffected** — fullscreen is only on the full `MarkdownEditor`.
+
 ### Scroll Synchronization
 
 When switching between modes, the incoming pane opens at the same relative scroll position as the outgoing pane. In Split mode, scrolling either pane synchronizes the other in real time.

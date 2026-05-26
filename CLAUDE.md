@@ -467,7 +467,7 @@ All UI components are Client Components (`'use client'`) unless noted. They rece
 | `Sidebar.tsx`              | Fixed left nav; collapsible; subject links; sign-out                                             |
 | `StudySessionBar.tsx`      | Fixed top bar; time presets (+15m, +30m, +1h, +2h); subject selector; wired to `addStudySession` |
 | `ConceptForm.tsx`          | Create/edit concept modal; `createConcept`/`updateConcept`; uses `CreatableMultiSelect`          |
-| `MarkdownEditor.tsx`       | Write/Preview/Split view with scroll sync between modes; icon mode buttons (lucide-react); integrates with `DirtyStateProvider`; no image support |
+| `MarkdownEditor.tsx`       | Write/Preview/Split view with scroll sync between modes; icon mode buttons (lucide-react); integrates with `DirtyStateProvider`; fullscreen mode (`fixed inset-0 z-50`) toggled by Maximize2/Minimize2 button, Escape also exits; no image support |
 | `InlineEditor.tsx`         | Compact inline editor used inside `MvkDrawer`; resize affordance                                 |
 | `MvkDrawer.tsx`            | Floating MVK panel; resizable (height in `localStorage`); uses `InlineEditor`                    |
 | `FilterSortBar.tsx`        | Filter/sort dropdowns for SubjectView and ListMode                                               |

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { PenLine, Eye, Columns2 } from 'lucide-react'
+import { PenLine, Eye, Columns2, Maximize2, Minimize2 } from 'lucide-react'
 import MarkdownHelpPanel from './MarkdownHelpPanel'
 import { useDirtyState } from '@/components/providers/DirtyStateProvider'
 import { MD_PLUGINS, mdComponents } from '@/lib/md-config'
@@ -169,6 +169,7 @@ export default function MarkdownEditor({
   const [draft, setDraft] = useState('')
   const [viewMode, setViewMode] = useState<'code' | 'preview' | 'split'>('code')
   const [showHelp, setShowHelp] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
   const { setDirty } = useDirtyState()
 
   const textareaRef    = useRef<HTMLTextAreaElement>(null)
@@ -188,6 +189,19 @@ export default function MarkdownEditor({
     return () => setDirty(false)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Exit fullscreen on Escape — capture phase so it intercepts before ConceptView keyboard handlers
+  useEffect(() => {
+    if (!isFullscreen) return
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setIsFullscreen(false)
+      }
+    }
+    document.addEventListener('keydown', handleEscape, true)
+    return () => document.removeEventListener('keydown', handleEscape, true)
+  }, [isFullscreen])
 
   // Scroll sync on mode switch — one tick ensures the incoming pane has its final scrollHeight
   useEffect(() => {
@@ -210,12 +224,14 @@ export default function MarkdownEditor({
 
   function handleSave() {
     setDirty(false)
+    setIsFullscreen(false)
     onSave(draft)
     setIsEditing(false)
   }
 
   function handleCancel() {
     setDirty(false)
+    setIsFullscreen(false)
     setIsEditing(false)
   }
 
@@ -296,8 +312,11 @@ export default function MarkdownEditor({
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 bg-gray-50">
+    <div className={isFullscreen
+      ? 'fixed inset-0 z-50 bg-white flex flex-col'
+      : 'bg-white border border-gray-200 rounded-xl overflow-hidden'
+    }>
+      <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 bg-gray-50 shrink-0">
         <div className="flex gap-0.5">
           {VIEW_MODES.map(({ mode, Icon, label }) => (
             <button
@@ -325,6 +344,14 @@ export default function MarkdownEditor({
             <span className="hidden sm:inline">Markdown Help</span>
             <span className="sm:hidden inline-flex items-center justify-center w-5 h-5 rounded border border-gray-200 text-gray-400 text-[11px] font-bold leading-none" aria-hidden="true">?</span>
           </button>
+          <button
+            onClick={() => setIsFullscreen(f => !f)}
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            className="text-gray-400 hover:text-gray-700 transition-colors"
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
           <div className="flex gap-2">
             <button
               onClick={handleCancel}
@@ -347,21 +374,21 @@ export default function MarkdownEditor({
       {showHelp && <MarkdownHelpPanel onClose={() => setShowHelp(false)} />}
 
       {viewMode === 'split' ? (
-        <div className="flex flex-col sm:flex-row sm:h-[22rem]">
+        <div className={`flex flex-col sm:flex-row ${isFullscreen ? 'flex-1 min-h-0' : 'sm:h-[22rem]'}`}>
           <textarea
             ref={textareaRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
             onScroll={handleTextareaScroll}
-            className="w-full sm:w-1/2 h-[22rem] sm:h-full p-4 text-sm font-mono text-gray-800 focus:outline-none resize-none leading-relaxed overflow-y-auto border-b sm:border-b-0 sm:border-r border-gray-200"
+            className={`w-full sm:w-1/2 p-4 text-sm font-mono text-gray-800 focus:outline-none resize-none leading-relaxed overflow-y-auto border-b sm:border-b-0 sm:border-r border-gray-200 ${isFullscreen ? 'h-1/2 sm:h-full' : 'h-[22rem] sm:h-full'}`}
             placeholder={editPlaceholder ?? placeholder}
             autoFocus
           />
           <div
             ref={previewRef}
             onScroll={handlePreviewScroll}
-            className="w-full sm:w-1/2 h-[22rem] sm:h-full overflow-y-auto"
+            className={`w-full sm:w-1/2 overflow-y-auto ${isFullscreen ? 'h-1/2 sm:h-full' : 'h-[22rem] sm:h-full'}`}
           >
             <MarkdownPreview value={draft} />
           </div>
@@ -373,13 +400,13 @@ export default function MarkdownEditor({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
           onScroll={handleTextareaScroll}
-          className="w-full p-4 text-sm font-mono text-gray-800 focus:outline-none resize-none leading-relaxed"
+          className={`w-full p-4 text-sm font-mono text-gray-800 focus:outline-none resize-none leading-relaxed ${isFullscreen ? 'flex-1 min-h-0' : ''}`}
           rows={14}
           placeholder={editPlaceholder ?? placeholder}
           autoFocus
         />
       ) : (
-        <div ref={previewRef} onScroll={handlePreviewScroll} className="min-h-[80px] overflow-x-auto">
+        <div ref={previewRef} onScroll={handlePreviewScroll} className={`overflow-x-auto ${isFullscreen ? 'flex-1 overflow-y-auto' : 'min-h-[80px]'}`}>
           <MarkdownPreview value={draft} />
         </div>
       )}
