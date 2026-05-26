@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { PenLine, Eye, Columns2, Maximize2, Minimize2 } from 'lucide-react'
+import { PenLine, Eye, Columns2, Maximize2, Minimize2, Copy, Check } from 'lucide-react'
 import MarkdownHelpPanel from './MarkdownHelpPanel'
 import { useDirtyState } from '@/components/providers/DirtyStateProvider'
 import { MD_PLUGINS, mdComponents } from '@/lib/md-config'
@@ -170,6 +170,7 @@ export default function MarkdownEditor({
   const [viewMode, setViewMode] = useState<'code' | 'preview' | 'split'>('code')
   const [showHelp, setShowHelp] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [copied, setCopied] = useState(false)
   const { setDirty } = useDirtyState()
 
   const textareaRef    = useRef<HTMLTextAreaElement>(null)
@@ -235,6 +236,12 @@ export default function MarkdownEditor({
     setIsEditing(false)
   }
 
+  async function handleCopy(text: string) {
+    await navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
   function handleTextareaScroll(e: React.UIEvent<HTMLTextAreaElement>) {
     if (isSyncingRef.current) return
     scrollRatioRef.current = getScrollRatio(e.currentTarget)
@@ -280,7 +287,15 @@ export default function MarkdownEditor({
   if (!isEditing) {
     return (
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-        <div className="flex justify-end px-4 py-2 border-b border-gray-100">
+        <div className="flex items-center justify-end gap-3 px-4 py-2 border-b border-gray-100">
+          <button
+            onClick={() => handleCopy(content)}
+            title="Copy markdown"
+            aria-label="Copy markdown"
+            className="transition-colors"
+          >
+            {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} className="text-gray-400 hover:text-gray-700" />}
+          </button>
           <button
             onClick={startEdit}
             className="text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors"
@@ -336,13 +351,12 @@ export default function MarkdownEditor({
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setShowHelp(true)}
-            className="text-xs text-gray-400 hover:text-emerald-500 font-medium transition-colors"
-            aria-label="Markdown Help"
-            title="Markdown Help"
+            onClick={() => handleCopy(draft)}
+            title="Copy markdown"
+            aria-label="Copy markdown"
+            className="transition-colors"
           >
-            <span className="hidden sm:inline">Markdown Help</span>
-            <span className="sm:hidden inline-flex items-center justify-center w-5 h-5 rounded border border-gray-200 text-gray-400 text-[11px] font-bold leading-none" aria-hidden="true">?</span>
+            {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} className="text-gray-400 hover:text-gray-700" />}
           </button>
           <button
             onClick={() => setIsFullscreen(f => !f)}
@@ -351,6 +365,15 @@ export default function MarkdownEditor({
             className="text-gray-400 hover:text-gray-700 transition-colors"
           >
             {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
+          <button
+            onClick={() => setShowHelp(true)}
+            className="text-xs text-gray-400 hover:text-emerald-500 font-medium transition-colors"
+            aria-label="Markdown Help"
+            title="Markdown Help"
+          >
+            <span className="hidden sm:inline">Markdown Help</span>
+            <span className="sm:hidden inline-flex items-center justify-center w-5 h-5 rounded border border-gray-200 text-gray-400 text-[11px] font-bold leading-none" aria-hidden="true">?</span>
           </button>
           <div className="flex gap-2">
             <button

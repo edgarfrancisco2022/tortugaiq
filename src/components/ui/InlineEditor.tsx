@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { PenLine, Eye } from 'lucide-react'
+import { PenLine, Eye, Copy, Check } from 'lucide-react'
 import MarkdownHelpPanel from './MarkdownHelpPanel'
 import { useDirtyState } from '@/components/providers/DirtyStateProvider'
 import { MD_PLUGINS, mdComponents } from '@/lib/md-config'
@@ -61,6 +61,7 @@ export default function InlineEditor({
   const [draft, setDraft] = useState(content)
   const [viewMode, setViewMode] = useState<'code' | 'preview'>('code')
   const [showHelp, setShowHelp] = useState(false)
+  const [copied, setCopied] = useState(false)
   const { setDirty } = useDirtyState()
 
   const textareaRef    = useRef<HTMLTextAreaElement>(null)
@@ -109,6 +110,12 @@ export default function InlineEditor({
     setDraft(content)
     setDirty(false)
     setIsEditing(false)
+  }
+
+  async function handleCopy() {
+    await navigator.clipboard.writeText(draft)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   function handleTextareaScroll(e: React.UIEvent<HTMLTextAreaElement>) {
@@ -213,6 +220,14 @@ export default function InlineEditor({
             ))}
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={handleCopy}
+              title="Copy markdown"
+              aria-label="Copy markdown"
+              className="transition-colors"
+            >
+              {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} className="text-gray-400 hover:text-gray-600" />}
+            </button>
             <button
               onClick={() => setShowHelp(true)}
               className="text-xs text-gray-500 hover:text-blue-600 font-medium transition-colors"

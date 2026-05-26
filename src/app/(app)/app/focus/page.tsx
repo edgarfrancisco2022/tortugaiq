@@ -10,7 +10,7 @@ import { useViewStateRegistry } from '@/components/providers/ViewStateRegistryPr
 import FilterSortBar from '@/components/ui/FilterSortBar'
 import ShortcutsHintBar from '@/components/ui/ShortcutsHintBar'
 import { StateSelector, PriorityBadge, ReviewCounter, PinButton, PinIcon } from '@/components/ui/StatusBadge'
-import MarkdownEditor, { MVK_GUIDANCE_DISPLAY, MVK_EDIT_PLACEHOLDER, NOTES_GUIDANCE_DISPLAY, NOTES_EDIT_PLACEHOLDER } from '@/components/ui/MarkdownEditor'
+import MarkdownEditor, { MVK_GUIDANCE_DISPLAY, MVK_EDIT_PLACEHOLDER, NOTES_GUIDANCE_DISPLAY, NOTES_EDIT_PLACEHOLDER, REFS_GUIDANCE_DISPLAY, REFS_EDIT_PLACEHOLDER } from '@/components/ui/MarkdownEditor'
 import type { FilterState } from '@/hooks/useFilterSort'
 
 const SCROLL_KEY = 'scroll-focus'
@@ -376,7 +376,8 @@ function FocusMode() {
                 <RevealSection title="References">
                   <MarkdownEditor
                     content={concept.referencesMarkdown ?? ''}
-                    placeholder="Add URLs, book references, page numbers, or any source material..."
+                    hint={REFS_GUIDANCE_DISPLAY}
+                    editPlaceholder={REFS_EDIT_PLACEHOLDER}
                     onSave={(value) => updateContentMut.mutate({ id: concept.id, field: 'referencesMarkdown', value })}
                   />
                 </RevealSection>

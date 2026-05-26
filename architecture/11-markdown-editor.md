@@ -234,6 +234,32 @@ Icons come from `lucide-react`, which is already installed.
 
 ---
 
+## Copy Markdown Button (Update 4)
+
+Both editors expose a **Copy** icon button that writes the raw markdown source to the clipboard.
+
+### Behavior
+
+| Editor | Where it appears | What it copies |
+|---|---|---|
+| `MarkdownEditor` | View mode toolbar (next to Edit) | Saved `content` |
+| `MarkdownEditor` | Edit mode toolbar (between fullscreen and Markdown Help) | Current `draft` |
+| `InlineEditor` | Edit mode toolbar only | Current `draft` |
+
+The button uses a `Copy` icon (14px in `MarkdownEditor`, 13px in `InlineEditor`) from `lucide-react`. On click, it switches to a `Check` icon in `text-emerald-500` for 1500ms, then reverts — confirming the copy without a toast or modal.
+
+### Implementation
+
+**State:** `copied: boolean` — local to each editor component; `useState(false)`.
+
+**Handler (`MarkdownEditor`):** `handleCopy(text: string)` — `async` function; calls `navigator.clipboard.writeText(text)`, sets `copied = true`, schedules `setCopied(false)` via `setTimeout(..., 1500)`. Accepts `text` as a parameter so the same function serves both view mode (passes `content`) and edit mode (passes `draft`).
+
+**Handler (`InlineEditor`):** `handleCopy()` — same pattern; always copies `draft` (edit-mode only).
+
+**Icon toggle:** `{copied ? <Check .../> : <Copy .../>}` — no extra wrapper; the button element stays mounted throughout.
+
+---
+
 ## Fullscreen Mode (Update 3)
 
 `MarkdownEditor` supports a fullscreen writing mode that expands the editor to cover the entire viewport, including the Sidebar and StudySessionBar.
@@ -386,3 +412,7 @@ Supported attributes:
 - `showLineNumbers` / `lineNumbers` shows line numbers
 - `wrap` wraps long lines; default behavior is horizontal scroll
 - All markdown behavior is centralized in `md-config.tsx`, `markdown-normalize.ts`, and `markdown-toc.ts`
+- Copy button in `MarkdownEditor` view mode copies saved content to clipboard
+- Copy button in `MarkdownEditor` edit mode copies current draft to clipboard
+- Copy button in `InlineEditor` edit mode copies current draft to clipboard
+- Copy icon flashes a `Check` (emerald) for 1500ms then reverts — no toast or modal
