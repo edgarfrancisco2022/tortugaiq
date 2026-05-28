@@ -3,7 +3,7 @@ title: Learning Probability with TortugaIQ - On Storing Intuition
 date: 2026-05-02
 ---
 
-==**This blog is experimental and could have errors or contradictions**==
+**==This blog is experimental and could have errors or contradictions==**
 
 We are using probability as a concrete example of the kind of long-term learning TortugaIQ is designed to support.
 
