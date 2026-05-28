@@ -1,12 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Logo from '@/components/ui/Logo'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
+import BlogMarkdown from '@/components/ui/BlogMarkdown'
 import { getPost, getAllPosts, formatPostDate } from '@/lib/blog'
-import 'katex/dist/katex.min.css'
 
 export async function generateStaticParams() {
   return getAllPosts().map((post) => ({ slug: post.slug }))
@@ -68,14 +64,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             <h1 className="text-3xl font-bold text-gray-900 leading-tight">{post.title}</h1>
           </header>
 
-          <div className="prose prose-neutral prose-p:leading-relaxed prose-p:text-gray-700 prose-headings:text-gray-900 max-w-none">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm, remarkMath]}
-              rehypePlugins={[rehypeKatex]}
-            >
-              {post.content}
-            </ReactMarkdown>
-          </div>
+          <BlogMarkdown content={post.content} />
         </article>
       </main>
 
