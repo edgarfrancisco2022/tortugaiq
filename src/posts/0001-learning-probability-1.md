@@ -3,6 +3,8 @@ title: Learning Probability with TortugaIQ - On Storing Intuition
 date: 2026-05-02
 ---
 
+==**This blog is experimental and could have errors or contradictions**==
+
 We are using probability as a concrete example of the kind of long-term learning TortugaIQ is designed to support.
 
 These are working ideas from a system still being tested in practice.
@@ -16,20 +18,21 @@ These are working ideas from a system still being tested in practice.
 - Our brains do not work like modern hard drives or databases.
 - Rather, our brains work by forming mental **representations** (or impressions), though these fade quickly if they are not revisited.
 - A long-term learning system should help us create, revisit, develop, and maintain these mental representations.
-- More specifically, when it comes to long-term learning, it is better to build familiarity with a broad range of concepts and their representations than to depend solely on the precise memorization of material.
+- More specifically, when it comes to long-term learning, it is better to build familiarity with a broad range of concepts than to depend solely on the precise memorization of material.
 
 ### Intuition over integration
 
-- Traditional learning tends to focus too much on **integration**.
+- We think that traditional learning strategies tend to focus too much on **integration**.
 - For example, we often hear that _you do not know something unless you can teach it_.
 - Or that you are supposed to be able to solve a complex problem on the spot.
 - Or that you are supposed to be able to write an essay on a particular topic on the spot.
 - In other words, you are supposed to perform like an expert.
 - But in reality, integration usually requires explicit, careful preparation, and rehearsal.
 - What's worse, integration does not guarantee long-term retention.
-- From the long-term learning perspective, the brain may forget integrated knowledge just as quickly as it forgets "isolated" concepts.
+- From the long-term learning perspective, the brain may forget "integrated" knowledge just as quickly as it forgets "isolated" knowledge.
 - Our brains do not work like modern AI systems that can quickly scan large amounts of data and produce a highly integrated response on the spot.
-- But our brains can form **intuitions** that are fragile at first and hard to define explicitly, though they can still be developed gradually over time.
+- But our brains can form **intuitions** (which are fragile at first and hard to define explicitly).
+- These intuitions can be developed gradually over time.
 - The stronger our intuition for a subject, the easier it becomes to work through integration-type problems when needed.
 - A long-term learning system should be able to help us develop these intuitions.
 - I have found it very helpful to use AI to generate simple, intuitive examples, and then store them in the _Notes_ section of specific _Concepts_.
@@ -40,19 +43,19 @@ These are working ideas from a system still being tested in practice.
 
 - We are not against integration. Integration is the main purpose of learning: you want to be able to use knowledge in meaningful ways.
 - But if learning is based on integration alone, then we are, relatively speaking, optimizing for the short term.
-- From the long-term learning perspective, it is better to develop a strong **familiarity** with, and **intuition** for, an entire subject (even if you fail the exam) than to focus on getting an A in the class and then stop thinking about it.
+- From a long-term learning perspective the focus should be assimilation rather than performance. 🔍🐢
 
 ### Using TortugaIQ to store intuition through examples
 
-In TortugaIQ, a _Concept_ can store not only a definition or representation, but also a short intuitive example in its _Notes_ section.
+In TortugaIQ, a _Concept_ can store not only a definition or representation, but also intuitive examples in its _Notes_ section.
 
 The screenshot below is an example from probability.
-
-The concept name where this is stored is **Independence with Complement**.
 
 ---
 
 _AI-generated explanation_
+
+**Independence with Complement**.
 
 The experiment in the example is simple: `flip a coin and roll a die`.
 
