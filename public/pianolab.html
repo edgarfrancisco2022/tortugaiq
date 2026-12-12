@@ -544,7 +544,13 @@
     /><strong>PianoLab</strong
     ><select id="takes" aria-label="Takes"></select
     ><button id="rename">Rename</button><button id="removeTake">Delete</button
-    ><button id="save">Export MIDI ↓</button><i></i
+    ><button id="importMidi">Import MIDI ↑</button
+    ><input
+      hidden
+      id="midiFile"
+      type="file"
+      accept=".mid,.midi,audio/midi,audio/x-midi"
+    /><button id="save">Export MIDI ↓</button><i></i
     ><span id="status">Try the sample or connect a keyboard</span
     ><select id="out" aria-label="Playback output">
       <option value="">Bright Piano</option></select
@@ -915,6 +921,7 @@
         "sub",
         "bpm",
         "tap",
+        "importMidi",
         "save",
         "play",
         "seek",
@@ -1062,6 +1069,7 @@
         "sub",
         "bpm",
         "tap",
+        "importMidi",
         "save",
         "play",
         "seek",
@@ -2014,6 +2022,168 @@
     $("tap").addEventListener("click", syncPanel);
     load(historyList[0] || sample);
     draw();
+    // Read Standard MIDI Files locally. Only notes and sustain can reach playback.
+    function readMidi(bytes, name) {
+      let pos = 0,
+        limit = bytes.length;
+      function check(ok, why = "This MIDI file is incomplete or invalid.") {
+        if (!ok) throw new Error(why);
+      }
+      function number(size) {
+        check(pos + size <= limit);
+        let value = 0;
+        while (size--) value = value * 256 + bytes[pos++];
+        return value;
+      }
+      function variable() {
+        let value = 0;
+        for (let i = 0; i < 4; i++) {
+          const b = number(1);
+          value = value * 128 + (b & 127);
+          if (b < 128) return value;
+        }
+        throw new Error("Invalid MIDI event length.");
+      }
+      check(number(4) === 0x4d546864, "Choose a standard .mid or .midi file.");
+      const header = number(4),
+        format = number(2),
+        tracks = number(2),
+        division = number(2);
+      check(header >= 6 && tracks && division);
+      check(
+        format <= 1 && division < 32768,
+        "Use a format 0 or 1 MIDI file with beat-based timing.",
+      );
+      pos = 8 + header;
+      const timeline = [];
+      let lastTick = 0;
+      for (let track = 0; track < tracks; track++) {
+        check(number(4) === 0x4d54726b);
+        const size = number(4);
+        limit = pos + size;
+        check(limit <= bytes.length);
+        let tick = 0,
+          running = 0;
+        while (pos < limit) {
+          tick += variable();
+          check(pos < limit);
+          const status = bytes[pos] >= 128 ? number(1) : running;
+          check(status >= 128);
+          running = status < 240 ? status : 0;
+          if (status === 255 || status === 240 || status === 247) {
+            const type = status === 255 ? number(1) : -1;
+            const length = variable();
+            check(pos + length <= limit);
+            if (type === 81) {
+              check(length === 3);
+              const tempo = number(3);
+              check(tempo > 0);
+              timeline.push([tick, 0, tempo]);
+            } else if (type === 88) {
+              check(length === 4);
+              const n = number(1),
+                power = number(1);
+              check(
+                n >= 1 && n <= 32 && power <= 5,
+                "Unsupported MIDI time signature.",
+              );
+              timeline.push([tick, 1, n + "/" + 2 ** power]);
+              pos += 2;
+            } else pos += length;
+            if (type === 47) break;
+          } else {
+            check(status < 240);
+            const kind = status & 240,
+              key = number(1),
+              value = kind === 192 || kind === 208 ? 0 : number(1);
+            check(key < 128 && value < 128);
+            if (kind === 128 || kind === 144 || (kind === 176 && key === 64))
+              timeline.push([tick, status, key, value]);
+          }
+          check(
+            timeline.length <= 60000,
+            "This performance is too large. Try a shorter MIDI file.",
+          );
+        }
+        lastTick = Math.max(tick, lastTick);
+        pos = limit;
+        limit = bytes.length;
+      }
+      // Merge concurrent tracks before integrating the shared tempo map.
+      timeline.sort((a, b) => a[0] - b[0]);
+      const events = [];
+      let tempo = 500000,
+        meter = "4/4",
+        previousTick = 0,
+        ms = 0,
+        variableGrid = false;
+      function advance(tick) {
+        ms += ((tick - previousTick) * tempo) / (division * 1000);
+        previousTick = tick;
+      }
+      for (const [tick, status, key, value] of timeline) {
+        advance(tick);
+        if (status === 0) {
+          if (tick && tempo !== key) variableGrid = true;
+          tempo = key;
+        } else if (status === 1) {
+          if (tick && meter !== key) variableGrid = true;
+          meter = key;
+        } else events.push([ms, status, key, value]);
+      }
+      advance(lastTick);
+      check(
+        events.some(([, s, , v]) => (s & 240) === 144 && v),
+        "No playable notes found in this file.",
+      );
+      check(ms < 3600000, "Please choose a performance shorter than one hour.");
+      const bpm = 60000000 / tempo;
+      return {
+        name,
+        events,
+        len: Math.max(ms, 1),
+        bpm: clamp(bpm, 20, 400),
+        meter,
+        pattern: "X" + "x".repeat(parseInt(meter) - 1),
+        sub: 1,
+        free: variableGrid || bpm < 20 || bpm > 400,
+        click: false,
+      };
+    }
+    $("importMidi").onclick = () => $("midiFile").click();
+    $("midiFile").onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file || busy()) return;
+      let imported;
+      try {
+        if (file.size > 4194304)
+          throw new Error("Choose a MIDI file under 4 MB.");
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        imported = readMidi(
+          bytes,
+          file.name.replace(/\.midi?$/i, "").trim() || "Imported take",
+        );
+      } catch (error) {
+        alert("Could not import MIDI. " + error.message);
+        return;
+      }
+      if (busy() || takeDialog.open || $("settings").open) return;
+      const next = [imported, ...historyList];
+      try {
+        localStorage.pianoLab = JSON.stringify(next);
+      } catch {
+        alert(
+          "There is not enough browser storage to save this take. Export and remove unused takes first.",
+        );
+        return;
+      }
+      historyList = next;
+      load(imported);
+      message(
+        imported.free ? "Original timing · fixed grid off" : "MIDI imported",
+      );
+    };
     $("save").onclick = () => {
       let track = [],
         last = 0,
