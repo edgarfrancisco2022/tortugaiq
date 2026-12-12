@@ -945,7 +945,7 @@
         ...outs.map((x) => new Option(x.name, x.id)),
       );
       $("out").value = outs.find((x) => x.name === input?.name)?.id || "";
-      $("connect").textContent = input?.name || "Connect MIDI";
+      $("connect").hidden = Boolean(input);
       message(input ? "● MIDI ready" : "Connect a USB MIDI keyboard");
     }
     async function connect() {
