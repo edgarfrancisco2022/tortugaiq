@@ -534,7 +534,7 @@
     ><button id="save">Export MIDI ↓</button><i></i
     ><span id="status">Try the sample or connect a keyboard</span
     ><select id="out" aria-label="Playback output">
-      <option value="">Browser synth</option></select
+      <option value="">Bright Piano</option></select
     ><button id="connect">Connect MIDI</button>
   </header>
   <section>
@@ -632,7 +632,7 @@
         >Sound B<select id="second">
           <option>Wood</option>
           <option>Bell</option>
-          <option>Tick</option>
+          <option>Sharp</option>
         </select></label
       >
     </div>
@@ -647,11 +647,28 @@
         >Sound<select id="tone">
           <option>Wood</option>
           <option>Bell</option>
-          <option>Tick</option>
+          <option>Sharp</option>
         </select></label
       ><i></i><label>Volume<input type="range" id="vol" value="50" /></label>
     </div>
     <small>Recorded takes keep their original tempo and meter.</small>
+    <details>
+      <summary>Piano sample credits</summary>
+      <a
+        href="https://sfzinstruments.github.io/pianos/salamander/"
+        target="_blank"
+        rel="noopener"
+        >Salamander Grand Piano</a
+      >
+      by Alexander Holm,
+      <a
+        href="https://creativecommons.org/licenses/by/3.0/"
+        target="_blank"
+        rel="noopener"
+        >CC BY 3.0</a
+      >. Samples from Tone.js, trimmed, brightened, normalized and converted to
+      mono.
+    </details>
     <div>
       <button id="off">Turn off</button><i></i
       ><button id="done">Use metronome</button>
@@ -854,6 +871,7 @@
       for (const o of pending) o.stop();
       pending = [];
       voices = {};
+      sustain.clear();
       if (!port || port.state === "disconnected") return;
       try {
         for (let c = 0; c < 16; c++) {
@@ -941,7 +959,7 @@
       if (mode === "play") halt();
       let outs = [...midi.outputs.values()];
       $("out").replaceChildren(
-        new Option("Browser synth", ""),
+        new Option("Bright Piano", ""),
         ...outs.map((x) => new Option(x.name, x.id)),
       );
       $("out").value = outs.find((x) => x.name === input?.name)?.id || "";
@@ -1049,6 +1067,7 @@
       updateGrid();
     };
     function sound(f, t, v, d) {
+      if (!v) return;
       let o = ctx.createOscillator(),
         g = ctx.createGain();
       o.frequency.value = f;
@@ -1060,6 +1079,67 @@
       pending.push(o);
       o.onended = () => (pending = pending.filter((x) => x !== o));
       return o;
+    }
+
+    // 30 seven-second samples, A0 through C8 in minor thirds.
+    let pianoBuffer, pianoBus;
+    const sustain = new Set();
+    const pianoReady = fetch("/bright-piano.mp3")
+      .then((r) => r.arrayBuffer())
+      .then((bytes) =>
+        new OfflineAudioContext(1, 1, 32000).decodeAudioData(bytes),
+      )
+      .then((buffer) => {
+        pianoBuffer = buffer;
+      })
+      .catch(() => {
+        pianoBuffer = null;
+      });
+    function pianoEvent(channel, key, velocity, on, t) {
+      if (!pianoBus) {
+        pianoBus = ctx.createDynamicsCompressor();
+        pianoBus.threshold.value = -10;
+        pianoBus.ratio.value = 5;
+        pianoBus.attack.value = 0.002;
+        pianoBus.release.value = 0.09;
+        pianoBus.connect(ctx.destination);
+      }
+      const id = channel * 128 + key;
+      function damp(voice) {
+        voice.gain.gain.setTargetAtTime(0, t, 0.028);
+        voice.source.stop(t + 0.16);
+        delete voices[voice.id];
+      }
+      if (on === null) {
+        if (velocity >= 64) sustain.add(channel);
+        else {
+          sustain.delete(channel);
+          for (const voice of Object.values(voices))
+            if (voice.channel === channel && voice.released) damp(voice);
+        }
+        return;
+      }
+      if (voices[id]) {
+        if (!on && sustain.has(channel)) voices[id].released = true;
+        else damp(voices[id]);
+      }
+      if (!on) return;
+      const slot = clamp(Math.round((key - 21) / 3), 0, 29);
+      const source = ctx.createBufferSource(),
+        gain = ctx.createGain(),
+        filter = ctx.createBiquadFilter();
+      source.buffer = pianoBuffer;
+      source.playbackRate.value = 2 ** ((key - 21 - slot * 3) / 12);
+      filter.frequency.value = 3500 + velocity * 92;
+      gain.gain.value = 0.55 * (velocity / 127) ** 1.35;
+      source.connect(filter).connect(gain).connect(pianoBus);
+      voices[id] = { id, channel, source, gain };
+      pending.push(source);
+      source.onended = () => {
+        pending = pending.filter((o) => o !== source);
+        if (voices[id]?.source === source) delete voices[id];
+      };
+      source.start(t, slot * 7, 6.998);
     }
     function send([_, s, k, v], at) {
       if (output) {
@@ -1080,22 +1160,29 @@
         midiTimers.add(timer);
         return;
       }
-      let t = ctx.currentTime + Math.max(0, at - now()) / 1000,
-        id = (s & 15) * 128 + k;
-      if ((s & 240) === 176) return;
-      voices[id]?.stop(t);
-      if ((s & 240) === 144 && v)
-        voices[id] = sound(440 * 2 ** ((k - 69) / 12), t, v / 1100, 5);
-      else delete voices[id];
+      const t = ctx.currentTime + Math.max(0, at - now()) / 1000;
+      const on = (s & 240) === 176 ? null : (s & 240) === 144 && v > 0;
+      pianoEvent(s & 15, k, v, on, t);
     }
     const end = () => ($("loop").checked && B ? B : take.len);
     function play() {
       if (busy()) return;
-      if (mode === "play") return halt();
+      if (mode === "play" || mode === "loading") return halt();
       audio();
       if (pos >= end() || ($("loop").checked && pos < A))
         pos = $("loop").checked ? A : 0;
       output = midi?.outputs.get($("out").value);
+      if (!output && !pianoBuffer) {
+        mode = "loading";
+        $("play").textContent = "Loading…";
+        pianoReady.then(() => {
+          if (mode !== "loading") return;
+          halt();
+          if (pianoBuffer) play();
+          else message("Piano unavailable · reload or select MIDI output");
+        });
+        return;
+      }
       mode = "play";
       rate = playbackSpeed;
       origin = pos;
@@ -1719,8 +1806,16 @@
     }
     function clickSound(accent, weak, when, second = false) {
       const tone = $(second ? "second" : "tone").selectedIndex;
+      if (tone === 2) {
+        const frequency = (second ? 1850 : 2750) * (accent ? 1.23 : 1);
+        const level = +$("vol").value / (weak ? 590 : 265);
+        sound(frequency, when, level, 0.105);
+        sound(frequency * 1.52, when, level * 0.48, 0.058);
+        sound(frequency * 2.11, when, level * 0.25, 0.028);
+        return;
+      }
       sound(
-        [850, 1450, 2400][tone] * (second ? 0.65 : 1) * (accent ? 1.6 : 1),
+        [850, 1450][tone] * (second ? 0.65 : 1) * (accent ? 1.6 : 1),
         when,
         +$("vol").value / (weak ? 900 : 330),
         tone === 1 ? 0.19 : 0.055,
