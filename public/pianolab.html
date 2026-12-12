@@ -511,6 +511,22 @@
       border-radius: 3px;
       margin: 0 5px;
     }
+    #midiLabel {
+      font-size: 13px;
+      color: var(--mint);
+      overflow-wrap: anywhere;
+    }
+    #midiLabel:empty,
+    #status:empty {
+      display: none;
+    }
+    #midiInput,
+    #out {
+      max-width: min(180px, 55vw);
+    }
+    header {
+      gap: 7px;
+    }
   </style>
   <dialog
     id="takeDialog"
@@ -552,8 +568,12 @@
       accept=".mid,.midi,audio/midi,audio/x-midi"
     /><button id="save">Export MIDI ↓</button><i></i
     ><span id="status">Try the sample or connect a keyboard</span
-    ><select id="out" aria-label="Playback output">
-      <option value="">Bright Piano</option></select
+    ><span id="midiLabel" role="status"></span
+    ><select id="midiInput" aria-label="Recording input" hidden></select
+    ><label
+      >Out<select id="out" aria-label="Playback output">
+        <option value="">Bright Piano</option>
+      </select></label
     ><button id="connect">Connect MIDI</button>
   </header>
   <section>
@@ -914,6 +934,7 @@
       $("rec").textContent = "● Record";
       for (let id of [
         "takes",
+        "midiInput",
         "metro",
         "metroSettings",
         "meter",
@@ -972,46 +993,227 @@
         take.events.push([timeStamp - start, s, k, v]);
       dirty = true;
     }
-    function devices() {
-      let inputs = [...midi.inputs.values()],
-        next =
-          inputs.find((x) => /yamaha|digital piano|p-45/i.test(x.name)) ||
-          inputs[0];
-      if (input !== next) {
-        if (input) input.onmidimessage = null;
-        if (busy()) finish();
-        input = next;
-        if (input) input.onmidimessage = receive;
-      }
-      if (mode === "play") halt();
-      let outs = [...midi.outputs.values()];
-      $("out").replaceChildren(
-        new Option("Bright Piano", ""),
-        ...outs.map((x) => new Option(x.name, x.id)),
-      );
-      $("out").value = outs.find((x) => x.name === input?.name)?.id || "";
-      $("connect").hidden = Boolean(input);
-      message(input ? "● MIDI ready" : "Connect a USB MIDI keyboard");
+    const inputMenu = $("midiInput"),
+      outputMenu = $("out");
+    const supported =
+      window.isSecureContext &&
+      typeof navigator.requestMIDIAccess === "function";
+    let inputChoice = "",
+      outputChoice = null,
+      connecting,
+      revision = 0,
+      portError = "";
+    function portName(port, fallback) {
+      const maker = port.manufacturer?.trim() || "",
+        name = port.name?.trim() || fallback;
+      return maker && !name.toLowerCase().includes(maker.toLowerCase())
+        ? maker + " " + name
+        : name;
     }
-    async function connect() {
-      try {
-        midi = await navigator.requestMIDIAccess();
-        midi.onstatechange = (e) => {
-          if (e.port.state === "disconnected" || e.port.connection === "closed")
-            devices();
-        };
-        devices();
-      } catch {
-        message("Allow MIDI in desktop Chrome or Edge over HTTPS");
+    function options(ports, fallback) {
+      const names = ports.map((port) => portName(port, fallback));
+      return ports.map(
+        (port, i) =>
+          new Option(
+            names[i] +
+              (names.indexOf(names[i]) !== names.lastIndexOf(names[i])
+                ? " · " + (i + 1)
+                : ""),
+            port.id,
+          ),
+      );
+    }
+    function reportMidi(text) {
+      $("midiLabel").textContent = text;
+      $("midiLabel").title = text;
+      if (document.body.classList.contains("focus") && !input) message(text);
+    }
+    function refreshOutputs() {
+      const outs = [...midi.outputs.values()].filter(
+        (p) => p.state !== "disconnected",
+      );
+      if (output && !outs.includes(output)) halt();
+      const matches = input?.name
+        ? outs.filter(
+            (p) =>
+              p.name?.trim().toLowerCase() ===
+                input.name.trim().toLowerCase() &&
+              (!input.manufacturer ||
+                !p.manufacturer ||
+                input.manufacturer === p.manufacturer),
+          )
+        : [];
+      const previousOutput = outputMenu.value;
+      outputMenu.replaceChildren(
+        new Option("Bright Piano", ""),
+        ...options(outs, "MIDI output"),
+      );
+      const choice =
+        mode === "play"
+          ? previousOutput
+          : (outputChoice ?? (matches.length === 1 ? matches[0].id : ""));
+      outputMenu.value = outs.some((p) => p.id === choice) ? choice : "";
+    }
+    function releaseInput() {
+      if (!input) return;
+      const old = input;
+      input = null;
+      old.onmidimessage = null;
+      if (busy()) finish();
+      old.close?.()?.catch(() => {});
+    }
+    async function devices() {
+      const current = ++revision;
+      const ports = [...midi.inputs.values()].filter(
+        (p) => p.state !== "disconnected",
+      );
+      inputMenu.replaceChildren(...options(ports, "MIDI keyboard"));
+      inputMenu.hidden = ports.length < 2;
+      const preferred = ports.find((p) => p.id === inputChoice);
+      const active = ports.includes(input) ? input : null;
+      const next =
+        (busy() && active) ||
+        preferred ||
+        active ||
+        ports.find(
+          (p) => !/through|thru|loopback|^iac |\bdaw\b/i.test(p.name),
+        ) ||
+        ports[0];
+      if (input && (!active || next !== input || input.connection === "closed"))
+        releaseInput();
+      refreshOutputs();
+      if (!input && next) {
+        for (const port of [next, ...ports.filter((p) => p !== next)]) {
+          try {
+            if (port.open && port.connection !== "open") await port.open();
+            if (current !== revision) return;
+            if (port.state === "disconnected" || port.connection === "pending")
+              continue;
+            port.onmidimessage = receive;
+            input = port;
+            break;
+          } catch {
+            if (current !== revision) return;
+          }
+        }
       }
+      if (current !== revision) return;
+      $("connect").hidden = !!input;
+      if (input) {
+        inputMenu.value = input.id;
+        refreshOutputs();
+        const name =
+          inputMenu.selectedOptions[0]?.textContent ||
+          portName(input, "MIDI keyboard");
+        reportMidi(
+          inputMenu.hidden ? "● " + name + " connected" : "● Connected",
+        );
+        inputMenu.title = "Recording input · " + name;
+        if (!busy())
+          message(
+            preferred && preferred !== input
+              ? "Selected input unavailable"
+              : "",
+          );
+      } else {
+        if (!busy() && $("status").textContent.startsWith("Try the sample"))
+          message("");
+        reportMidi(
+          ports.length
+            ? "Keyboard busy · close other MIDI apps and retry"
+            : "No MIDI input · check USB or Bluetooth pairing",
+        );
+        $("connect").textContent = "Retry MIDI";
+      }
+    }
+    inputMenu.onchange = () => {
+      inputChoice = inputMenu.value;
+      devices();
+    };
+    outputMenu.addEventListener("change", () => {
+      outputChoice = outputMenu.value;
+    });
+    function connect() {
+      if (!supported) {
+        reportMidi(portError);
+        return Promise.resolve();
+      }
+      if (connecting) return connecting;
+      connecting = (async () => {
+        try {
+          if (!midi) {
+            midi = await navigator.requestMIDIAccess({ sysex: false });
+            // Compare port membership, since a reconnect may arrive already open.
+            // Opening or closing an existing port also emits statechange.
+            const connectedPorts = () =>
+              [...midi.inputs.values(), ...midi.outputs.values()].filter(
+                (p) => p.state !== "disconnected",
+              );
+            let known = new Set(connectedPorts());
+            midi.onstatechange = () => {
+              const current = connectedPorts();
+              if (
+                current.length === known.size &&
+                current.every((p) => known.has(p))
+              )
+                return;
+              known = new Set(current);
+              devices();
+            };
+          }
+          await devices();
+        } catch (error) {
+          reportMidi(
+            ["NotAllowedError", "SecurityError"].includes(error.name)
+              ? "Allow MIDI in site permissions, then retry"
+              : "MIDI unavailable · check your device and retry",
+          );
+          $("connect").hidden = false;
+        }
+      })().finally(() => {
+        connecting = null;
+      });
+      return connecting;
     }
     $("connect").onclick = connect;
-    navigator.permissions
-      ?.query({ name: "midi", sysex: false })
-      .then((p) => {
-        if (p.state === "granted") connect();
-      })
-      .catch(() => {});
+    if (!supported) {
+      message("Import MIDI for playback");
+      portError = window.isSecureContext
+        ? "Live MIDI unavailable · try desktop Chrome or Edge"
+        : "Live MIDI requires HTTPS";
+      reportMidi(portError);
+      $("connect").hidden = true;
+      $("rec").disabled = true;
+      $("rec").title = portError;
+    } else {
+      navigator.permissions
+        ?.query({ name: "midi", sysex: false })
+        .then((permission) => {
+          function permissionChanged() {
+            if (permission.state === "granted" && !midi) connect();
+            else if (
+              permission.state === "denied" ||
+              (permission.state === "prompt" && midi)
+            ) {
+              revision++;
+              if (midi) midi.onstatechange = null;
+              if (output) halt();
+              releaseInput();
+              midi = null;
+              inputMenu.hidden = true;
+              outputMenu.replaceChildren(new Option("Bright Piano", ""));
+              $("connect").hidden = false;
+              reportMidi("Allow MIDI in site permissions, then retry");
+            }
+          }
+          permission.onchange = permissionChanged;
+          permissionChanged();
+        })
+        .catch(() => {});
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && midi && !busy()) devices();
+      });
+    }
     function updateGrid() {
       if (!take.free || busy()) return;
       take.bpm = clamp(+$("bpm").value, 20, 400);
@@ -1026,6 +1228,7 @@
     }
     function record() {
       if (busy()) return finish();
+      if (!supported) return;
       audio();
       if (!input)
         return connect().then(() => {
@@ -1062,6 +1265,7 @@
       $("rec").textContent = "■ Finish";
       for (let id of [
         "takes",
+        "midiInput",
         "metro",
         "metroSettings",
         "meter",
@@ -1561,8 +1765,12 @@
         lastLegend = legend;
       }
       $("readout").textContent =
-        busy() &&
-        (document.body.classList.contains("focus") || innerWidth < 951)
+        (busy() && innerWidth < 951) ||
+        (document.body.classList.contains("focus") &&
+          (busy() ||
+            (!input &&
+              $("status").textContent !==
+                "Try the sample or connect a keyboard")))
           ? $("status").textContent
           : hint;
       if (lanes)
