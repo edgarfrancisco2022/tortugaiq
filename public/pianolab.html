@@ -1807,11 +1807,11 @@
     function clickSound(accent, weak, when, second = false) {
       const tone = $(second ? "second" : "tone").selectedIndex;
       if (tone === 2) {
-        const frequency = (second ? 1850 : 2750) * (accent ? 1.23 : 1);
-        const level = +$("vol").value / (weak ? 590 : 265);
-        sound(frequency, when, level, 0.105);
-        sound(frequency * 1.52, when, level * 0.48, 0.058);
-        sound(frequency * 2.11, when, level * 0.25, 0.028);
+        const frequency = (second ? 1180 : 1680) * (accent ? 1.25 : 1);
+        const level = +$("vol").value / (weak ? 680 : 300);
+        sound(frequency, when, level, 0.26);
+        sound(frequency * 1.64, when, level * 0.62, 0.155);
+        sound(frequency * 2.07, when, level * 0.32, 0.055);
         return;
       }
       sound(
