@@ -132,8 +132,72 @@
       font: 13px monospace;
       color: var(--mint);
     }
-    #speed {
-      width: 70px;
+    #speeds {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+      width: min(220px, 95vw);
+      padding: 8px;
+      background: #171e27;
+      color: #edf2f8;
+      border: 1px solid #394756;
+      border-radius: 12px;
+      box-shadow: 0 10px 35px #0009;
+      overflow: auto;
+    }
+    #speeds strong {
+      display: block;
+      padding: 7px;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+    #presets:not([hidden]) {
+      display: block;
+    }
+    #speeds button {
+      width: 100%;
+      text-align: left;
+      border: none;
+      padding: 8px 12px;
+      background: transparent;
+      font-size: 14px;
+    }
+    #speeds button:hover,
+    #speeds button:focus-visible {
+      background: #293542;
+    }
+    #speeds button[aria-pressed="true"],
+    #custom button {
+      background: #183c38;
+      color: var(--mint);
+    }
+    #speeds button[aria-pressed="true"]::after {
+      content: "✓";
+      float: right;
+    }
+    #speeds #other {
+      border-top: 1px solid #36404c;
+      border-radius: 0;
+    }
+    #custom {
+      padding: 6px;
+    }
+    #custom label {
+      gap: 5px;
+    }
+    #multiplier {
+      width: 75px;
+    }
+    #custom small {
+      display: block;
+      margin: 9px 0;
+    }
+    #custom button {
+      text-align: center;
+    }
+    #speedButton {
+      font-variant-numeric: tabular-nums;
+      color: var(--mint);
     }
     #meter {
       width: 65px;
@@ -458,13 +522,27 @@
     <label><input type="checkbox" id="loop" />Loop</label>
     <label><input type="checkbox" id="metro" />Metronome</label
     ><button id="metroSettings" aria-haspopup="dialog"></button
-    ><button class="extra" id="half">½×</button
-    ><label
-      >Speed
-      <input type="number" id="speed" min="10" max="300" value="100" />%</label
-    ><button class="extra" id="normal">1×</button
-    ><button class="extra" id="fast">1½×</button
-    ><button id="focusMode" title="Toggle focus (F)">⛶ Focus</button>
+    ><button id="speedButton" popovertarget="speeds">Speed 1× ▾</button>
+    <aside id="speeds" popover aria-label="Playback speed">
+      <strong>Playback speed</strong>
+      <div id="presets"></div>
+      <button id="other">Other value…</button>
+      <form id="custom" hidden>
+        <label
+          >Custom speed<input
+            id="multiplier"
+            type="number"
+            min=".1"
+            max="3"
+            step=".01"
+            required
+            inputmode="decimal"
+          />×</label
+        >
+        <small>0.1× to 3×</small><button>Apply</button>
+      </form>
+    </aside>
+    <button id="focusMode" title="Toggle focus (F)">⛶ Focus</button>
     <input
       type="range"
       id="seek"
@@ -942,7 +1020,7 @@
         pos = $("loop").checked ? A : 0;
       output = midi?.outputs.get($("out").value);
       mode = "play";
-      rate = clamp(+$("speed").value, 10, 300) / 100;
+      rate = playbackSpeed;
       origin = pos;
       start = now() + 35;
       index = 0;
@@ -972,15 +1050,68 @@
     };
     $("seek").oninput = (e) => jump(+e.target.value);
     $("home").onclick = () => jump(0);
-    for (let [id, n] of Object.entries({ half: 50, normal: 100, fast: 150 }))
-      $(id).onclick = () => {
-        $("speed").value = n;
-        jump(pos);
-      };
-    $("speed").onchange = () => {
-      $("speed").value = clamp(+$("speed").value, 10, 300);
-      jump(pos);
+    let playbackSpeed = 1;
+    const menu = $("speeds"),
+      trigger = $("speedButton");
+    function changeSpeed(value) {
+      const changed = value !== playbackSpeed;
+      playbackSpeed = value;
+      trigger.textContent = "Speed " + value + "× ▾";
+      for (const option of $("presets").children)
+        option.ariaPressed = String(+option.value === value);
+      menu.hidePopover();
+      if (document.activeElement === trigger) trigger.blur();
+      if (changed && mode === "play") jump(pos);
+    }
+    for (const value of [
+      0.3, 0.4, 0.5, 0.6, 0.75, 0.8, 1, 1.25, 1.5, 1.75, 2, 3,
+    ]) {
+      const option = document.createElement("button");
+      option.value = value;
+      option.textContent = value + "×" + (value === 1 ? "   Normal" : "");
+      option.onclick = () => changeSpeed(value);
+      $("presets").append(option);
+    }
+    changeSpeed(1);
+    function positionMenu() {
+      const box = trigger.getBoundingClientRect();
+      menu.style.left =
+        Math.max(
+          4,
+          Math.min(
+            box.right - menu.offsetWidth,
+            innerWidth - menu.offsetWidth - 4,
+          ),
+        ) + "px";
+      menu.style.top =
+        Math.max(
+          4,
+          Math.min(box.bottom + 5, innerHeight - menu.offsetHeight - 5),
+        ) + "px";
+    }
+    menu.ontoggle = () => {
+      if (!menu.matches(":popover-open")) return;
+      $("custom").hidden = true;
+      $("presets").hidden = $("other").hidden = false;
+      menu.style.maxHeight = innerHeight - 10 + "px";
+      menu.scrollTop = 0;
+      positionMenu();
     };
+    $("other").onclick = () => {
+      $("presets").hidden = $("other").hidden = true;
+      $("custom").hidden = false;
+      $("multiplier").value = playbackSpeed;
+      positionMenu();
+      $("multiplier").focus();
+      $("multiplier").select();
+    };
+    $("custom").onsubmit = (e) => {
+      e.preventDefault();
+      changeSpeed($("multiplier").valueAsNumber);
+    };
+    window.addEventListener("resize", () => {
+      if (menu.matches(":popover-open")) positionMenu();
+    });
     $("out").onchange = $("loop").onchange = () => jump(pos);
     setInterval(() => {
       if (mode !== "record" && mode !== "play") return;
@@ -1276,7 +1407,8 @@
       $("pan").value = t - (t - view) * 2 ** (z - $("zoom").value);
     };
     onkeydown = (e) => {
-      if ($("settings").open) return;
+      if ($("settings").open || menu.matches(":popover-open")) return;
+      if (e.target === trigger && ["Enter", " "].includes(e.key)) return;
       if (e.key === "Escape") return $("stop").click();
       if (
         e.repeat ||
@@ -1292,9 +1424,9 @@
         Enter: () => jump(0),
         m: () => $("metro").click(),
         l: () => $("loop").click(),
-        1: () => $("half").click(),
-        2: () => $("normal").click(),
-        3: () => $("fast").click(),
+        1: () => changeSpeed(0.5),
+        2: () => changeSpeed(1),
+        3: () => changeSpeed(1.5),
       }[e.key];
       if (action) {
         e.preventDefault();
