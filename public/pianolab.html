@@ -503,6 +503,20 @@
         font-size: 11px;
       }
     }
+    #info {
+      font: 12px system-ui;
+      flex-basis: 255px;
+      white-space: normal;
+      overflow: visible;
+    }
+    #info em {
+      display: inline-block;
+      background: linear-gradient(90deg, #8958d8, #da79cc, #ffb054, #fff7ab);
+      width: 74px;
+      height: 9px;
+      border-radius: 3px;
+      margin: 0 5px;
+    }
   </style>
   <dialog
     id="takeDialog"
@@ -678,14 +692,21 @@
     <label
       >Grid<select id="grid">
         <option>Off</option>
-        <option>1/2</option>
-        <option>1/4</option>
-        <option>1/8</option>
-        <option selected>1/16</option>
-        <option>1/32</option>
-        <option>1/64</option>
-        <option>1/8T</option>
-        <option>1/16T</option>
+        <optgroup label="Straight">
+          <option>1/2</option>
+          <option>1/4</option>
+          <option>1/8</option>
+          <option selected>1/16</option>
+          <option>1/32</option>
+          <option>1/64</option>
+        </optgroup>
+        <optgroup label="Triplets">
+          <option>1/3</option>
+          <option>1/6</option>
+          <option>1/12</option>
+          <option>1/24</option>
+          <option>1/48</option>
+        </optgroup>
       </select></label
     >
     <select id="color" aria-label="Note colors">
@@ -1356,6 +1377,25 @@
       c.clearRect(0, 0, w, h);
       return c;
     }
+    let lastLegend;
+    const velocityColors = Array.from({ length: 128 }, (_, v) => {
+      const stops = [
+        [110, 77, 184],
+        [148, 96, 219],
+        [218, 121, 204],
+        [255, 176, 84],
+        [255, 247, 171],
+      ];
+      const t = (v * 4) / 127,
+        i = Math.min(3, Math.floor(t));
+      return (
+        "rgb(" +
+        stops[i]
+          .map((c, j) => Math.round(c + (stops[i + 1][j] - c) * (t - i)))
+          .join(",") +
+        ")"
+      );
+    });
     function draw() {
       requestAnimationFrame(draw);
       if (dirty) parse();
@@ -1421,29 +1461,35 @@
       c.rect(48, 0, w, h);
       c.clip();
       let g = $("grid").value,
-        step =
-          (240000 / take.bpm / (parseInt(g.slice(2)) || 1)) *
-          (g.endsWith("T") ? 2 / 3 : 1),
+        step = 240000 / take.bpm / (Number(g.slice(2)) || 1),
         bar = unit() * parseInt(take.meter);
-      function lines(d, col, labels) {
-        if (((w - 48) * d) / span < 4 && !labels) return;
-        while (labels && ((w - 48) * d) / span < 72) d *= 2;
-        for (let t = Math.ceil(view / d) * d; t < view + span; t += d) {
-          rect(x(t), 24, 1, h, col);
-          if (labels)
-            label(
-              g === "Off" ? fmt(t) : "Bar " + (Math.round(t / bar) + 1),
-              x(t) + 6,
-              16,
-            );
+      // Thin labels independently so crowded bars retain their downbeats.
+      function lines(interval, col, width, labels = false) {
+        let spacing = ((w - 48) * interval) / span;
+        if (!labels && spacing < 5) return;
+        let stride = 1;
+        while (spacing * stride < (g === "Off" ? 80 : 5)) stride *= 2;
+        let labelEvery = stride;
+        while (spacing * labelEvery < 72) labelEvery *= 2;
+        for (
+          let i = Math.ceil(view / (interval * stride)) * stride;
+          i * interval < view + span;
+          i += stride
+        ) {
+          const t = i * interval;
+          rect(Math.round(x(t)), 24, width, h, col);
+          if (labels && i % labelEvery === 0)
+            label(g === "Off" ? fmt(t) : "Bar " + (i + 1), x(t) + 6, 16);
         }
       }
-      if (g === "Off") lines(100, "#394251", true);
+      if (g === "Off") lines(100, "#63758a", 1, true);
       else {
-        lines(step, "#28323f");
-        lines(unit(), "#364253");
-        lines(bar, "#596577", true);
+        lines(step, "#516177", 1);
+        lines(unit(), "#94a7be", 1.5);
+        lines(bar, "#e1eafa", 2, true);
       }
+      const style = $("color").value,
+        timing = style === "Timing" && g !== "Off";
       if ($("loop").checked && B) rect(x(A), 0, x(B) - x(A), h, "#8da6ff22");
       let held = new Set(),
         hint = "";
@@ -1454,17 +1500,29 @@
           dev = t - Math.round(t / step) * step;
         if (t <= pos && pos < (n.end ?? take.len)) held.add(k);
         if (b < 48 || a > w) continue;
-        let col =
-          $("color").value === "Timing" && g !== "Off" && Math.abs(dev) > 5
-            ? dev < 0
-              ? "#91acff"
-              : "#ffac78"
-            : $("color").value === "Velocity"
-              ? "hsl(166 69% " + (27 + v * 0.42) + "%)"
-              : "#65e5c3";
+        const state =
+          dev < -5 - 1e-7 ? "Rushed" : dev > 5 + 1e-7 ? "Late" : "On time";
+        const col = timing
+          ? { Rushed: "#ff515c", Late: "#3464ed", "On time": "#65e5c3" }[state]
+          : style === "Velocity"
+            ? velocityColors[v]
+            : "#d3dbe6";
         if (lanes) rect(a, h - 24 - v * 0.41, 4, v * 0.41, col);
         if (k < low || k > high) continue;
-        rect(a, y(k) + 1, Math.max(2, b - a - 1), Math.max(1, dy - 2), col);
+        const width = Math.max(2, b - a - 1);
+        rect(a, y(k) + 1, width, Math.max(1, dy - 2), col);
+        if (timing && state !== "On time" && width >= 5 && dy >= 6) {
+          const size = Math.min(5, (dy - 2) * 0.38, width * 0.34);
+          const center = a + width / 2,
+            mid = y(k) + dy / 2,
+            dir = state === "Rushed" ? -1 : 1;
+          c.fillStyle = dir === -1 ? "#250811" : "#ffffff";
+          c.beginPath();
+          c.moveTo(center + dir * size, mid);
+          c.lineTo(center - dir * size, mid - size);
+          c.lineTo(center - dir * size, mid + size);
+          c.fill();
+        }
         if (
           mouse &&
           mouse[0] >= a &&
@@ -1482,12 +1540,24 @@
             v +
             (g === "Off"
               ? ""
-              : " · " + (dev >= 0 ? "+" : "") + dev.toFixed(1) + " ms");
+              : " · " +
+                (dev >= 0 ? "+" : "") +
+                dev.toFixed(1) +
+                " ms · " +
+                state);
       }
-      $("info").textContent =
-        $("color").value === "Timing"
-          ? "Blue early · amber late · green ±5 ms"
-          : "Hover a note to inspect it";
+      const legend =
+        style === "Timing"
+          ? timing
+            ? '<span style="color:#ff747b">◀ Rushed</span>　<b>On time ±5 ms</b>　<span style="color:#80a5ff">Late ▶</span>'
+            : "Choose a grid to check timing"
+          : style === "Velocity"
+            ? "Soft <em></em> Strong"
+            : "Uniform color · note length shows duration";
+      if (legend !== lastLegend) {
+        $("info").innerHTML = legend;
+        lastLegend = legend;
+      }
       $("readout").textContent =
         busy() &&
         (document.body.classList.contains("focus") || innerWidth < 951)
