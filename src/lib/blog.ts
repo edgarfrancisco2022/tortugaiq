@@ -40,6 +40,7 @@ const postsDir = path.join(process.cwd(), 'src', 'posts')
 
 /** All blog posts sorted newest first. */
 export function getAllPosts(): Post[] {
+  if (!fs.existsSync(postsDir)) return []
   const files = fs.readdirSync(postsDir).filter((f) => f.endsWith('.md'))
 
   return files

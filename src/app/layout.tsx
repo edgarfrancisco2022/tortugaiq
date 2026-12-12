@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'TortugaIQ | Long-term learning',
-  description: 'A long-term learning system built on simple concepts.',
+  title: 'TortugaIQ',
+  description: 'Practice piano timing, articulation and dynamics with PianoLab.',
 }
 
 export default function RootLayout({
