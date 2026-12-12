@@ -11,7 +11,7 @@ export default function BlogPage() {
       <h1 className="text-3xl font-bold text-gray-900 mb-10">Blog</h1>
 
       {posts.length === 0 ? (
-        <p className="text-gray-400 text-sm">No posts yet.</p>
+        <p className="text-gray-600 text-sm">No posts yet.</p>
       ) : (
         <ol className="space-y-10" aria-label="Blog posts">
           {posts.map((post) => (
