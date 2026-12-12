@@ -333,6 +333,112 @@
     #readout:empty {
       display: none;
     }
+    dialog {
+      width: min(640px, 96vw);
+      max-height: 94dvh;
+      padding: 14px 20px;
+    }
+    dialog h4 {
+      margin: 10px 0 4px;
+    }
+    dialog div {
+      margin: 6px 0;
+    }
+    #divisions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    #divisions button {
+      padding: 3px 0 5px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    #divisions svg {
+      display: block;
+      margin: auto;
+      height: 36px;
+      max-width: 100%;
+    }
+    #pulses {
+      display: block;
+      background: #101721;
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+    #pulses div {
+      height: 16px;
+      position: relative;
+      border-bottom: 1px solid #384252;
+    }
+    #pulses i {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: var(--mint);
+      border-radius: 50%;
+    }
+    #pulses div + div i {
+      background: #f8ba74;
+    }
+    dialog > div:first-child,
+    dialog > div:last-child {
+      position: sticky;
+      top: -14px;
+      background: #161d26;
+      z-index: 2;
+      padding: 6px 0;
+    }
+    dialog > div:last-child {
+      top: auto;
+      bottom: -14px;
+    }
+    @media (max-width: 540px) {
+      dialog {
+        padding: 14px 10px;
+      }
+      #divisions button {
+        font-size: 10px;
+      }
+    }
+    @media (min-width: 680px) and (max-height: 900px) {
+      dialog {
+        width: min(780px, 96vw);
+        padding: 8px 16px;
+      }
+      dialog div,
+      dialog h4 {
+        margin: 4px 0;
+      }
+      dialog button,
+      #beats button {
+        padding: 5px 10px;
+      }
+      dialog > div:first-child,
+      dialog > div:last-child {
+        padding: 3px 0;
+        top: auto;
+        bottom: auto;
+        position: static;
+      }
+      #divisions svg {
+        height: 32px;
+      }
+      #divisions button {
+        padding: 1px 0 3px;
+      }
+      dialog #bpm {
+        padding: 1px;
+        font-size: 21px;
+      }
+      dialog #tempo {
+        padding: 0;
+        margin: 0;
+      }
+      dialog > small:last-of-type {
+        font-size: 11px;
+      }
+    }
   </style>
   <header>
     <b>▮▏▮</b><strong>PianoLab</strong
@@ -407,8 +513,33 @@
     <h4>Tap a beat to change its accent</h4>
     <div id="beats"></div>
     <small><b>◆ Accent</b>　 ● Regular　 – Silent</small>
+    <div>
+      <button id="standard">Rhythms</button
+      ><button id="cross">Polyrhythm</button>
+    </div>
+    <div id="polyPanel" hidden>
+      <label>Pulse A<select id="partA"></select></label>against<label
+        >Pulse B<select id="partB"></select></label
+      ><label
+        >Per<select id="basis">
+          <option>beat</option>
+          <option>bar</option>
+        </select></label
+      >
+      <label
+        >Sound B<select id="second">
+          <option>Wood</option>
+          <option>Bell</option>
+          <option>Tick</option>
+        </select></label
+      >
+    </div>
     <h4 id="divisionLabel">Subdivision</h4>
     <div id="divisions"></div>
+    <section id="polyDiagram" hidden>
+      <b id="ratio"></b><i></i><small>Muted beats silence both pulses</small>
+      <article id="pulses" style="width: 100%"></article>
+    </section>
     <div>
       <label
         >Sound<select id="tone">
@@ -541,6 +672,7 @@
     function load(x) {
       halt();
       take = { ...x };
+      restoreRhythm(x);
       pos = A = B = shift = 0;
       dirty = true;
       $("loop").checked = false;
@@ -718,7 +850,7 @@
         bpm: clamp(+$("bpm").value, 20, 400),
         meter: $("meter").value,
         pattern: $("pattern").value,
-        sub: +$("sub").value,
+        ...rhythmConfig(),
       };
       beat = -parseInt(take.meter) * take.sub * +$("count").value;
       start = now() + 100 - (beat * unit()) / take.sub;
@@ -877,20 +1009,13 @@
       let until = Math.min(limit, t + 85 * rate),
         step = unit() / take.sub;
       while (beat * step < until) {
-        let n = parseInt(take.meter),
-          j = ((Math.floor(beat / take.sub) % n) + n) % n,
-          p = take.pattern[j] || "x";
-        if ($("metro").checked && beat * step >= t - 15 && "Xx".includes(p)) {
+        if ($("metro").checked && beat * step >= t - 15) {
           let stamp = ctx.getOutputTimestamp(),
             delay = (beat * step - t) / rate / 1000;
           let when = stamp.performanceTime
             ? stamp.contextTime + (now() - stamp.performanceTime) / 1000 + delay
             : ctx.currentTime + delay;
-          clickSound(
-            p === "X" && beat % take.sub === 0,
-            beat % take.sub,
-            Math.max(ctx.currentTime, when),
-          );
+          pulse(take, beat, Math.max(ctx.currentTime, when));
         }
         beat++;
       }
@@ -1188,6 +1313,188 @@
       };
     for (let n = 1; n <= 32; n++) $("numerator").add(new Option(n, n));
     for (let d of [1, 2, 4, 8, 16, 32]) $("denominator").add(new Option(d, d));
+    // Durations in fractions of a quarter-note model. Negative values are rests.
+    // The same durations determine the engraving and the click offsets.
+    const patterns = [
+      ["Single", 4],
+      ["Double", 2, 2],
+      ["Triplets", 1, 1, 1],
+      ["Four", 1, 1, 1, 1],
+      ["Offbeat", -2, 2],
+      ["Skip first", -1, 1, 1],
+      ["Skip middle", 1, -1, 1],
+      ["Skip last", 1, 1, -1],
+      ["Upbeats", -1, 1, -1, 1],
+      ["Fast–slow", 1, 1, 2],
+      ["Slow–fast", 2, 1, 1],
+      ["Syncopated", 1, 2, 1],
+      ["Long–short", 3, 1],
+      ["Short–long", 1, 3],
+      ["Late burst", -1, 1, 1, 1],
+      ["Early burst", 1, 1, 1, -1],
+    ].map(([name, ...values]) => {
+      const hits = [];
+      let slots = 0;
+      for (let v of values) {
+        if (v > 0) hits.push(slots);
+        slots += Math.abs(v);
+      }
+      return {
+        name,
+        values,
+        hits: values.length === 2 && name === "Double" ? [0, 1] : hits,
+        slots: name === "Single" ? 1 : name === "Double" ? 2 : slots,
+      };
+    });
+    function notation({ values, slots }) {
+      const triplet = slots === 3;
+      let svg =
+        '<svg aria-hidden="true" viewBox="0 0 100 50" fill="currentColor">';
+      const line = (a, b, y, h) =>
+        (svg +=
+          '<rect x="' +
+          a +
+          '" y="' +
+          y +
+          '" width="' +
+          (b - a) +
+          '" height="' +
+          h +
+          '"/>');
+      const x = (i) =>
+        51 +
+        (i - (values.length - 1) / 2) *
+          Math.min(35, 76 / (values.length - 1 || 1));
+      const beams = (v) => (v < 0 || v === 4 ? 0 : triplet || v >= 2 ? 1 : 2);
+      if (triplet)
+        svg +=
+          '<path d="M12 10V5H42M59 5H88V10" fill="none" stroke="currentColor"/><text x="50" y="10" text-anchor="middle" font-size="13">3</text>';
+      values.forEach((v, i) => {
+        const a = x(i),
+          count = beams(v),
+          left = beams(values[i - 1] || 4),
+          right = beams(values[i + 1] || 4);
+        if (v < 0) {
+          svg +=
+            '<g transform="translate(' +
+            a +
+            ' 20)"><path d="M-8 0 Q-5 5 3 0 L-4 22" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="-8" r="3"/>';
+          if (!triplet && v === -1)
+            svg +=
+              '<path d="M-10 8Q-4 13 0 8" stroke="currentColor" fill="none" stroke-width="2"/><circle cx="-10" cy="8" r="3"/>';
+          svg += "</g>";
+          return;
+        }
+        svg +=
+          '<ellipse transform="translate(' +
+          (a - 5) +
+          ' 39) rotate(-23)" rx="6.6" ry="4.5"/>';
+        line(a - 1, a + 1, 14, 25);
+        if (v === 3) svg += '<circle cx="' + (a + 6) + '" cy="38" r="1.9"/>';
+        for (let j = 1; j <= count; j++) {
+          let y = 14 + (j - 1) * 6;
+          if (right >= j) line(a, x(i + 1) + 1, y, 3.6);
+          else if (left < j) {
+            if (left || right)
+              line(a - (right ? 0 : 9), a + (right ? 9 : 0), y, 3.6);
+            else svg += '<path d="M' + a + " " + y + 'q14 8 7 17q2-9-7-11Z"/>';
+          }
+        }
+      });
+      return svg + "</svg>";
+    }
+    let choice = 0,
+      poly = false;
+    for (let i = 1; i <= 12; i++)
+      for (let id of ["partA", "partB"]) $(id).add(new Option(i, i));
+    function restoreRhythm(x) {
+      choice = x.rhythm ?? clamp(x.sub - 1, 0, 3);
+      poly = !!x.poly;
+      $("partA").value = x.a || 3;
+      $("partB").value = x.b || 2;
+      $("basis").value = x.basis || "beat";
+      $("tone").selectedIndex = x.primary ?? 0;
+      $("second").selectedIndex = x.secondary ?? 1;
+    }
+    function rhythmConfig() {
+      const a = +$("partA").value,
+        b = +$("partB").value;
+      return {
+        rhythm: choice,
+        poly,
+        a,
+        b,
+        basis: $("basis").value,
+        primary: $("tone").selectedIndex,
+        secondary: $("second").selectedIndex,
+        sub: poly ? a * b : patterns[choice].slots,
+      };
+    }
+    function renderRhythm() {
+      $("standard").ariaPressed = String(!poly);
+      $("cross").ariaPressed = String(poly);
+      $("polyDiagram").hidden = $("polyPanel").hidden = !poly;
+      $("divisions").hidden = poly;
+      $("divisionLabel").textContent = poly
+        ? "Two simultaneous pulses"
+        : "Each tile fills one 1/" +
+          $("denominator").value +
+          " note · shown in quarter-note time";
+      if (poly) {
+        const { a, b, basis } = rhythmConfig();
+        $("ratio").textContent = a + " against " + b + " per " + basis;
+        $("pulses").replaceChildren();
+        for (let count of [a, b]) {
+          let row = document.createElement("div");
+          for (let j = 0; j < count; j++) {
+            let dot = document.createElement("i");
+            dot.style.left = (j * 100) / count + "%";
+            row.append(dot);
+          }
+          $("pulses").append(row);
+        }
+      } else {
+        $("divisions").replaceChildren();
+        patterns.forEach((pattern, i) => {
+          let button = document.createElement("button");
+          button.innerHTML = notation(pattern) + pattern.name;
+          button.ariaPressed = String(choice === i);
+          button.onclick = () => {
+            choice = i;
+            syncPanel();
+          };
+          $("divisions").append(button);
+        });
+      }
+    }
+    $("standard").onclick = () => {
+      poly = false;
+      syncPanel();
+    };
+    $("cross").onclick = () => {
+      poly = true;
+      syncPanel();
+    };
+    for (let id of ["partA", "partB", "basis", "second", "tone"])
+      $(id).onchange = syncPanel;
+    function pulse(config, tick, when) {
+      const { pattern, sub, poly, a, b, basis, rhythm } = config;
+      const cycle = sub * (poly && basis === "bar" ? pattern.length : 1);
+      const offset = ((tick % cycle) + cycle) % cycle;
+      const accent =
+        pattern[
+          ((Math.floor(tick / sub) % pattern.length) + pattern.length) %
+            pattern.length
+        ];
+      if (!"Xx".includes(accent)) return;
+      if (poly) {
+        if (offset % (cycle / a) === 0)
+          clickSound(accent === "X" && tick % sub === 0, false, when);
+        if (offset % (cycle / b) === 0)
+          clickSound(accent === "X" && tick % sub === 0, false, when, true);
+      } else if (patterns[rhythm ?? sub - 1].hits.includes(offset))
+        clickSound(accent === "X" && offset === 0, offset !== 0, when);
+    }
     let previewTimer, previewStart;
     function stopPreview() {
       clearInterval(previewTimer);
@@ -1196,20 +1503,22 @@
       $("listen").textContent = "▶︎ Listen";
       for (let b of $("beats").children) b.classList.remove("live");
     }
-    function clickSound(accent, weak, when) {
+    function clickSound(accent, weak, when, second = false) {
+      const tone = $(second ? "second" : "tone").selectedIndex;
       sound(
-        [850, 1450, 2400][$("tone").selectedIndex] * (accent ? 1.6 : 1),
+        [850, 1450, 2400][tone] * (second ? 0.65 : 1) * (accent ? 1.6 : 1),
         when,
         +$("vol").value / (weak ? 900 : 330),
-        $("tone").selectedIndex === 1 ? 0.19 : 0.055,
+        tone === 1 ? 0.19 : 0.055,
       );
     }
     function listen() {
       stopPreview();
       audio();
       $("listen").textContent = "■ Stop";
+      const config = { ...rhythmConfig(), pattern: $("pattern").value };
       let tick = 0,
-        sub = +$("sub").value,
+        sub = config.sub,
         n = +$("numerator").value;
       let step = 240 / (+$("bpm").value * +$("denominator").value * sub);
       previewStart = ctx.currentTime + 0.05;
@@ -1217,13 +1526,11 @@
         let elapsed = ctx.currentTime - previewStart;
         tick = Math.max(tick, Math.floor(elapsed / step));
         while (tick * step < elapsed + 0.09) {
-          let accent = $("pattern").value[Math.floor(tick / sub) % n];
-          if (accent !== "-")
-            clickSound(
-              accent === "X" && tick % sub === 0,
-              tick % sub,
-              Math.max(ctx.currentTime, previewStart + tick * step),
-            );
+          pulse(
+            config,
+            tick,
+            Math.max(ctx.currentTime, previewStart + tick * step),
+          );
           tick++;
         }
         let current = Math.floor(elapsed / (step * sub)) % n;
@@ -1235,7 +1542,11 @@
     $("listen").onclick = () => (previewTimer ? stopPreview() : listen());
     function summary() {
       $("metroSettings").textContent =
-        $("bpm").value + " BPM · " + $("meter").value + " ▾";
+        $("bpm").value +
+        " BPM · " +
+        $("meter").value +
+        (poly ? " · " + $("partA").value + ":" + $("partB").value : "") +
+        " ▾";
       $("metroSettings").classList.toggle("active", $("metro").checked);
     }
     function syncPanel() {
@@ -1263,19 +1574,7 @@
         };
         $("beats").append(b);
       }
-      $("divisionLabel").textContent =
-        "Subdivision · clicks per 1/" + d + " note";
-      $("divisions").replaceChildren();
-      ["Single", "Double", "Triplet", "Four"].forEach((name, i) => {
-        let b = document.createElement("button");
-        b.innerHTML = "<span>" + "●".repeat(i + 1) + "</span>" + name;
-        b.ariaPressed = String(+$("sub").value === i + 1);
-        b.onclick = () => {
-          $("sub").value = i + 1;
-          syncPanel();
-        };
-        $("divisions").append(b);
-      });
+      renderRhythm();
       if (previewTimer) listen();
     }
     $("metro").onchange = summary;
@@ -1297,7 +1596,7 @@
     $("done").onclick = () => {
       if (take.meter === $("meter").value) {
         take.pattern = $("pattern").value;
-        take.sub = +$("sub").value;
+        Object.assign(take, rhythmConfig());
       }
       $("metro").checked = true;
       $("settings").close();
