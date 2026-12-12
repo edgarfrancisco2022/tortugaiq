@@ -504,9 +504,33 @@
       }
     }
   </style>
+  <dialog
+    id="takeDialog"
+    aria-labelledby="takeHeading"
+    style="width: min(390px, 95vw)"
+  >
+    <form id="takeForm">
+      <strong id="takeHeading"></strong>
+      <p id="takeDescription" style="overflow-wrap: anywhere"></p>
+      <input
+        id="takeName"
+        aria-label="Take name"
+        maxlength="96"
+        required
+        pattern=".*\S.*"
+        style="width: 100%"
+      />
+      <p role="alert" id="takeError"></p>
+      <div>
+        <i></i><button type="button" id="cancelTake">Cancel</button
+        ><button id="applyTake">Save</button>
+      </div>
+    </form>
+  </dialog>
   <header>
     <b>▮▏▮</b><strong>PianoLab</strong
     ><select id="takes" aria-label="Takes"></select
+    ><button id="rename">Rename</button><button id="removeTake">Delete</button
     ><button id="save">Export MIDI ↓</button><i></i
     ><span id="status">Try the sample or connect a keyboard</span
     ><select id="out" aria-label="Playback output">
@@ -740,15 +764,21 @@
     try {
       historyList = JSON.parse(localStorage.pianoLab || "[]");
     } catch {}
+    let selectedTake;
     function list() {
+      $("rename").disabled = $("removeTake").disabled =
+        selectedTake === sample || busy();
+      $("takes").title = selectedTake.name;
+      $("save").title = "Export " + selectedTake.name;
       $("takes").replaceChildren(
         ...[...historyList, sample].map(
-          (x, i) => new Option(x.name, i, false, x === take),
+          (x, i) => new Option(x.name, i, false, x === selectedTake),
         ),
       );
     }
     function load(x) {
       halt();
+      selectedTake = x;
       take = { ...x };
       restoreRhythm(x);
       pos = A = B = shift = 0;
@@ -764,6 +794,52 @@
     }
     $("takes").onchange = (e) =>
       load([...historyList, sample][+e.target.value]);
+    const takeDialog = $("takeDialog");
+    function editTake(deleting) {
+      if (busy() || selectedTake === sample) return;
+      halt();
+      $("takeHeading").textContent = deleting ? "Delete take?" : "Rename take";
+      $("takeDescription").textContent = deleting
+        ? "“" +
+          selectedTake.name +
+          "” will be permanently removed from this browser."
+        : "This name will also be used for MIDI downloads.";
+      $("takeName").disabled = $("takeName").hidden = deleting;
+      $("takeName").value = selectedTake.name;
+      $("applyTake").textContent = deleting ? "Delete" : "Save name";
+      $("applyTake").style.color = deleting ? "#ff929a" : "var(--mint)";
+      $("takeError").textContent = "";
+      takeDialog.showModal();
+      if (deleting) $("cancelTake").focus();
+      else $("takeName").select();
+    }
+    $("rename").onclick = () => editTake(false);
+    $("removeTake").onclick = () => editTake(true);
+    $("cancelTake").onclick = () => takeDialog.close();
+    $("takeForm").onsubmit = (e) => {
+      e.preventDefault();
+      const index = historyList.indexOf(selectedTake);
+      if (index < 0) return;
+      const next = historyList.slice(),
+        deleting = $("takeName").disabled;
+      if (deleting) next.splice(index, 1);
+      else next[index] = { ...selectedTake, name: $("takeName").value.trim() };
+      try {
+        localStorage.pianoLab = JSON.stringify(next);
+      } catch {
+        $("takeError").textContent =
+          "Could not save changes. Check browser storage.";
+        return;
+      }
+      historyList = next;
+      takeDialog.close();
+      if (deleting) load(next[index] ?? next.at(-1) ?? sample);
+      else {
+        selectedTake = next[index];
+        take.name = selectedTake.name;
+        list();
+      }
+    };
     function audio() {
       ctx ??= new AudioContext({ latencyHint: "interactive" });
       ctx.resume();
@@ -911,7 +987,7 @@
           if (input && !busy()) record();
         });
       halt();
-      previous = take;
+      previous = selectedTake;
       if (!/^([1-9]|[12]\d|3[0-2])\/(1|2|4|8|16|32)$/.test($("meter").value))
         return message("Use a meter such as 3/4 or 6/8");
       let click = $("metro").checked;
@@ -954,6 +1030,7 @@
         "out",
       ])
         $(id).disabled = true;
+      $("rename").disabled = $("removeTake").disabled = true;
       message(click ? "Count-in" : "Waiting for first note…");
     }
     $("rec").onclick = record;
@@ -1407,7 +1484,12 @@
       $("pan").value = t - (t - view) * 2 ** (z - $("zoom").value);
     };
     onkeydown = (e) => {
-      if ($("settings").open || menu.matches(":popover-open")) return;
+      if (
+        takeDialog.open ||
+        $("settings").open ||
+        menu.matches(":popover-open")
+      )
+        return;
       if (e.target === trigger && ["Enter", " "].includes(e.key)) return;
       if (e.key === "Escape") return $("stop").click();
       if (
@@ -1823,7 +1905,11 @@
           { type: "audio/midi" },
         ),
       );
-      a.download = "PianoLab.mid";
+      const base = selectedTake.name
+        .replace(/\.midi?$/i, "")
+        .replace(/[\\/:*?"<>|\x00-\x1f]/g, "-")
+        .replace(/[. ]+$/, "");
+      a.download = (base || "PianoLab") + ".mid";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
