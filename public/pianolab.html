@@ -157,7 +157,7 @@
     <button id="rec">● Record</button
     ><button id="home" title="Return to start">|◀︎</button
     ><button id="play">▶︎ Play</button
-    ><button id="stop" title="Stop">■</button> <output id="clock"></output
+    ><button id="stop" title="Stop and rewind (Esc)">■ Stop</button> <output id="clock"></output
     ><time id="total"></time><i></i>
     <label><input type="checkbox" id="loop" />Loop</label>
     <button id="half">½×</button
@@ -362,22 +362,28 @@
       ctx ??= new AudioContext({ latencyHint: "interactive" });
       ctx.resume();
     }
+    // Keep future MIDI events cancellable even in Chromium without MIDIOutput.clear.
+    const midiTimers = new Set();
     function silence() {
-      output?.clear();
-      if (output?.state === "connected")
-        for (let c = 0; c < 16; c++)
-          for (let k of [64, 123]) output.send([176 + c, k, 0]);
-      for (let o of pending) o.stop();
+      for (const timer of midiTimers) clearTimeout(timer);
+      midiTimers.clear();
+      const port = output;
+      output = null;
+      for (const o of pending) o.stop();
       pending = [];
       voices = {};
+      if (!port || port.state === "disconnected") return;
+      try {
+        for (let c = 0; c < 16; c++) {
+          for (const k of [64, 123]) port.send([176 + c, k, 0]);
+        }
+      } catch {
+        message("MIDI unavailable · reconnect your keyboard");
+      }
     }
     function halt() {
-      if (mode === "play") silence();
-      else if (busy()) {
-        for (let o of pending) o.stop();
-        pending = [];
-      }
       mode = "idle";
+      silence();
       $("play").textContent = "▶︎ Play";
       $("rec").textContent = "● Record";
       for (let id of [
@@ -571,7 +577,21 @@
       return o;
     }
     function send([_, s, k, v], at) {
-      if (output) return output.send([s, k, v], at);
+      if (output) {
+        const port = output;
+        const timer = setTimeout(() => {
+          midiTimers.delete(timer);
+          if (mode !== "play" || output !== port) return;
+          try {
+            port.send([s, k, v]);
+          } catch {
+            halt();
+            message("MIDI playback stopped · reconnect your keyboard");
+          }
+        }, Math.max(0, at - now()));
+        midiTimers.add(timer);
+        return;
+      }
       let t = ctx.currentTime + Math.max(0, at - now()) / 1000,
         id = (s & 15) * 128 + k;
       if ((s & 240) === 176) return;
@@ -634,7 +654,7 @@
       let playing = mode === "play",
         t = (now() - start) * rate + (playing ? origin : 0),
         limit = playing ? end() : Infinity;
-      pos = Math.max(0, t);
+      pos = clamp(t, 0, limit);
       if (!playing) {
         take.len = pos;
         message(
@@ -922,6 +942,7 @@
       $("pan").value = t - (t - view) * 2 ** (z - $("zoom").value);
     };
     onkeydown = (e) => {
+      if (e.key === "Escape") return $("stop").click();
       if (
         e.repeat ||
         e.ctrlKey ||
