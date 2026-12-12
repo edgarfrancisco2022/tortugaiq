@@ -1511,18 +1511,6 @@
         if (k < low || k > high) continue;
         const width = Math.max(2, b - a - 1);
         rect(a, y(k) + 1, width, Math.max(1, dy - 2), col);
-        if (timing && state !== "On time" && width >= 5 && dy >= 6) {
-          const size = Math.min(5, (dy - 2) * 0.38, width * 0.34);
-          const center = a + width / 2,
-            mid = y(k) + dy / 2,
-            dir = state === "Rushed" ? -1 : 1;
-          c.fillStyle = dir === -1 ? "#250811" : "#ffffff";
-          c.beginPath();
-          c.moveTo(center + dir * size, mid);
-          c.lineTo(center - dir * size, mid - size);
-          c.lineTo(center - dir * size, mid + size);
-          c.fill();
-        }
         if (
           mouse &&
           mouse[0] >= a &&
@@ -1549,7 +1537,7 @@
       const legend =
         style === "Timing"
           ? timing
-            ? '<span style="color:#ff747b">◀ Rushed</span>　<b>On time ±5 ms</b>　<span style="color:#80a5ff">Late ▶</span>'
+            ? '<span style="color:#ff747b">Rushed</span>　<b>On time ±5 ms</b>　<span style="color:#80a5ff">Late</span>'
             : "Choose a grid to check timing"
           : style === "Velocity"
             ? "Soft <em></em> Strong"
