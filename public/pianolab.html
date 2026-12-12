@@ -147,24 +147,218 @@
     select {
       max-width: 210px;
     }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      padding: 0 1.4vw 8px;
+      max-width: none;
+      gap: 5px;
+    }
+    body > * {
+      flex-shrink: 0;
+    }
+    header {
+      height: auto;
+      padding: 7px 0;
+    }
+    header b {
+      font-size: 17px;
+    }
+    strong {
+      font-size: 18px;
+    }
+    button,
+    select,
+    input {
+      padding: 6px 9px;
+      font-size: 13px;
+    }
+    section,
+    footer {
+      margin: 0;
+      gap: 7px;
+      padding: 5px;
+    }
+    footer {
+      padding: 0;
+    }
+    #roll {
+      flex: 1 0 240px;
+      min-height: 240px;
+      height: 0;
+    }
+    #keys {
+      height: 54px;
+    }
+    #pan,
+    #seek {
+      height: 12px;
+      margin: 0;
+    }
+    #info {
+      font-size: 12px;
+    }
+    #status {
+      font-size: 12px;
+    }
+    #clock,
+    time {
+      font-size: 14px;
+    }
+    #metroSettings {
+      font-variant-numeric: tabular-nums;
+    }
+    #metroSettings.active,
+    button[aria-pressed="true"],
+    .accent {
+      background: #183c38;
+      color: var(--mint);
+      border-color: #377a70;
+    }
+    dialog {
+      width: min(430px, 96vw);
+      padding: 20px;
+      border-radius: 16px;
+      background: #161d26;
+      border: 1px solid #394756;
+      color: inherit;
+      box-shadow: 0 20px 90px #0009;
+    }
+    dialog::backdrop {
+      background: #03071088;
+    }
+    dialog div {
+      gap: 7px;
+      margin: 10px 0;
+    }
+    dialog h4 {
+      color: #9fadc2;
+      font-size: 12px;
+      margin: 20px 0 7px;
+      font-weight: 500;
+    }
+    dialog button {
+      padding: 9px 12px;
+    }
+    #bpm {
+      font: 24px monospace;
+      width: 90px;
+      text-align: center;
+    }
+    #tempo {
+      width: 100%;
+    }
+    #beats button,
+    #divisions button {
+      flex: 1;
+      min-width: 42px;
+      padding: 8px 5px;
+      font-weight: 600;
+    }
+    #beats button.live {
+      box-shadow: inset 0 -4px #ffce79;
+    }
+    #beats .mute {
+      color: #8895a7;
+      background: #111720;
+      text-decoration: line-through;
+    }
+    #divisions span {
+      display: block;
+      letter-spacing: 2px;
+      font-size: 10px;
+      color: var(--mint);
+      margin-bottom: 6px;
+    }
+    #done {
+      background: var(--mint);
+      color: #0b2822;
+      font-weight: 600;
+    }
+    .focus header,
+    .focus footer,
+    .focus #keys,
+    .focus .extra,
+    .focus #total,
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 950px) {
+      #total,
+      #status,
+      .extra {
+        display: none;
+      }
+      #info {
+        width: 100%;
+      }
+      header,
+      section,
+      footer {
+        gap: 4px;
+      }
+      button,
+      select {
+        padding: 6px;
+      }
+    }
+    #info {
+      flex: 1 1 190px;
+      white-space: nowrap;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    footer i {
+      display: none;
+    }
+    body.focus header:has(#status) {
+      display: none;
+    }
+    #readout {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #080e17eb;
+      color: var(--mint);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font: 12px monospace;
+      max-width: 95vw;
+      width: max-content;
+      pointer-events: none;
+    }
+    #readout:empty {
+      display: none;
+    }
   </style>
   <header>
-    <b>▮▏▮</b><strong>PianoLab</strong><i></i
+    <b>▮▏▮</b><strong>PianoLab</strong
+    ><select id="takes" aria-label="Takes"></select
+    ><button id="save">Export MIDI ↓</button><i></i
     ><span id="status">Try the sample or connect a keyboard</span
+    ><select id="out" aria-label="Playback output">
+      <option value="">Browser synth</option></select
     ><button id="connect">Connect MIDI</button>
   </header>
   <section>
     <button id="rec">● Record</button
     ><button id="home" title="Return to start">|◀︎</button
     ><button id="play">▶︎ Play</button
-    ><button id="stop" title="Stop and rewind (Esc)">■ Stop</button> <output id="clock"></output
-    ><time id="total"></time><i></i>
+    ><button id="stop" title="Stop and rewind (Esc)">■ Stop</button>
+    <output id="clock"></output><time id="total"></time><i></i>
     <label><input type="checkbox" id="loop" />Loop</label>
-    <button id="half">½×</button
+    <label><input type="checkbox" id="metro" />Metronome</label
+    ><button id="metroSettings" aria-haspopup="dialog"></button
+    ><button class="extra" id="half">½×</button
     ><label
       >Speed
       <input type="number" id="speed" min="10" max="300" value="100" />%</label
-    ><button id="normal">1×</button><button id="fast">1½×</button>
+    ><button class="extra" id="normal">1×</button
+    ><button class="extra" id="fast">1½×</button
+    ><button id="focusMode" title="Toggle focus (F)">⛶ Focus</button>
     <input
       type="range"
       id="seek"
@@ -174,59 +368,62 @@
       value="0"
     />
   </section>
-  <section>
-    <label><input type="checkbox" id="metro" />Metronome</label
-    ><label
-      >♩ BPM
-      <input id="bpm" type="number" value="100" min="20" max="400" /></label
-    ><button id="tap">Tap</button>
-    <label>Meter <input id="meter" value="4/4" list="meters" /></label
-    ><datalist id="meters">
-      <option>3/4</option>
-      <option>4/4</option>
-      <option>6/8</option>
-      <option>9/8</option>
-      <option>12/8</option>
-      <option>5/4</option>
-      <option>7/8</option>
-    </datalist>
-    <label
-      >Count-in<select id="count">
-        <option value="1">1 bar</option>
-        <option value="2">2 bars</option>
-        <option value="0">None</option>
-      </select></label
-    >
-    <i></i
-    ><select id="takes" aria-label="Takes"></select
-    ><button id="save">Export MIDI ↓</button>
-  </section>
-  <details>
-    <summary>Click pattern & sound · MIDI output</summary>
+  <dialog id="settings" aria-label="Metronome">
     <div>
-      <label>Pattern <input size="10" id="pattern" value="Xxxx" /></label
-      ><small>X accent · x click · – silent per meter unit</small>
+      <strong>Metronome</strong><i></i><button id="listen">▶︎ Listen</button>
+    </div>
+    <h4>Tempo · quarter notes per minute</h4>
+    <div>
+      <button id="minus">−</button
+      ><input
+        id="bpm"
+        type="number"
+        min="20"
+        max="400"
+        value="100"
+        aria-label="BPM"
+      /><button id="plus">+</button><i></i><button id="tap">Tap tempo</button>
+    </div>
+    <input id="tempo" aria-label="Tempo" type="range" min="20" max="400" />
+    <div>
       <label
-        >Clicks per unit<select id="sub">
-          <option>1</option>
-          <option>2</option>
-          <option>3</option>
-          <option>4</option>
-        </select></label
-      >
-      <select aria-label="Sound" id="tone">
-        <option>Wood</option>
-        <option>Bell</option>
-        <option>Tick</option>
-      </select>
-      <label>Volume<input type="range" id="vol" value="50" /></label
+        >Time signature
+        <select id="numerator" aria-label="Beats per bar"></select>
+        /
+        <select id="denominator" aria-label="Beat value"></select></label
+      ><i></i
       ><label
-        >Playback<select id="out">
-          <option value="">Browser synth</option>
+        >Count-in<select id="count">
+          <option value="1">1 bar</option>
+          <option value="2">2 bars</option>
+          <option value="0">None</option>
         </select></label
       >
     </div>
-  </details>
+    <input type="hidden" id="meter" value="4/4" /><input
+      type="hidden"
+      id="pattern"
+    /><input type="hidden" id="sub" />
+    <h4>Tap a beat to change its accent</h4>
+    <div id="beats"></div>
+    <small><b>◆ Accent</b>　 ● Regular　 – Silent</small>
+    <h4 id="divisionLabel">Subdivision</h4>
+    <div id="divisions"></div>
+    <div>
+      <label
+        >Sound<select id="tone">
+          <option>Wood</option>
+          <option>Bell</option>
+          <option>Tick</option>
+        </select></label
+      ><i></i><label>Volume<input type="range" id="vol" value="50" /></label>
+    </div>
+    <small>Recorded takes keep their original tempo and meter.</small>
+    <div>
+      <button id="off">Turn off</button><i></i
+      ><button id="done">Use metronome</button>
+    </div>
+  </dialog>
   <footer>
     <label
       >Grid<select id="grid">
@@ -259,8 +456,11 @@
         <option value="88">88 keys</option>
       </select></label
     >
-    <i></i><span id="info">Hover a note to inspect it</span>
+    <button id="lanes" aria-pressed="true">Velocity + pedal</button
+    ><button id="keyboard" aria-pressed="true">Keys</button><i></i
+    ><span id="info">Hover a note to inspect it</span>
   </footer>
+  <aside id="readout"></aside>
   <canvas id="roll"></canvas>
   <input
     type="range"
@@ -272,11 +472,6 @@
     aria-label="Scroll timeline"
   />
   <canvas id="keys"></canvas>
-  <footer>
-    R Record / finish · Space Play / pause · Drag on grid to loop · Click to
-    seek · Wheel to zoom · Shift + wheel to change pitch range<i></i>Local takes
-    only
-  </footer>
   <script>
     const $ = (id) => document.getElementById(id),
       now = () => performance.now(),
@@ -345,7 +540,7 @@
     }
     function load(x) {
       halt();
-      take = x;
+      take = { ...x };
       pos = A = B = shift = 0;
       dirty = true;
       $("loop").checked = false;
@@ -354,6 +549,7 @@
       for (let id of ["bpm", "meter", "pattern", "sub"]) $(id).value = x[id];
       $("metro").checked = !!x.click;
       $("grid").value = x.free ? "Off" : "1/16";
+      syncPanel();
       list();
     }
     $("takes").onchange = (e) =>
@@ -389,6 +585,7 @@
       for (let id of [
         "takes",
         "metro",
+        "metroSettings",
         "meter",
         "pattern",
         "sub",
@@ -535,6 +732,7 @@
       for (let id of [
         "takes",
         "metro",
+        "metroSettings",
         "meter",
         "pattern",
         "sub",
@@ -579,16 +777,19 @@
     function send([_, s, k, v], at) {
       if (output) {
         const port = output;
-        const timer = setTimeout(() => {
-          midiTimers.delete(timer);
-          if (mode !== "play" || output !== port) return;
-          try {
-            port.send([s, k, v]);
-          } catch {
-            halt();
-            message("MIDI playback stopped · reconnect your keyboard");
-          }
-        }, Math.max(0, at - now()));
+        const timer = setTimeout(
+          () => {
+            midiTimers.delete(timer);
+            if (mode !== "play" || output !== port) return;
+            try {
+              port.send([s, k, v]);
+            } catch {
+              halt();
+              message("MIDI playback stopped · reconnect your keyboard");
+            }
+          },
+          Math.max(0, at - now()),
+        );
         midiTimers.add(timer);
         return;
       }
@@ -685,12 +886,10 @@
           let when = stamp.performanceTime
             ? stamp.contextTime + (now() - stamp.performanceTime) / 1000 + delay
             : ctx.currentTime + delay;
-          sound(
-            [850, 1450, 2400][$("tone").selectedIndex] *
-              (p === "X" && beat % take.sub === 0 ? 1.6 : 1),
+          clickSound(
+            p === "X" && beat % take.sub === 0,
+            beat % take.sub,
             Math.max(ctx.currentTime, when),
-            +$("vol").value / (beat % take.sub ? 900 : 330),
-            $("tone").selectedIndex === 1 ? 0.19 : 0.055,
           );
         }
         beat++;
@@ -786,7 +985,10 @@
           ? 21
           : clamp(Math.round((l + u - rows) / 2) + shift, 0, 128 - rows);
       high = low + rows - 1;
-      let dy = (h - 112) / rows,
+      let lanes =
+        !document.body.classList.contains("focus") &&
+        $("lanes").ariaPressed === "true";
+      let dy = (h - (lanes ? 112 : 28)) / rows,
         y = (k) => 28 + (high - k) * dy;
       c.font = "11px monospace";
       rect(0, 0, w, h, "#171d26");
@@ -840,7 +1042,7 @@
             : $("color").value === "Velocity"
               ? "hsl(166 69% " + (27 + v * 0.42) + "%)"
               : "#65e5c3";
-        rect(a, h - 24 - v * 0.41, 4, v * 0.41, col);
+        if (lanes) rect(a, h - 24 - v * 0.41, 4, v * 0.41, col);
         if (k < low || k > high) continue;
         rect(a, y(k) + 1, Math.max(2, b - a - 1), Math.max(1, dy - 2), col);
         if (
@@ -863,17 +1065,24 @@
               : " · " + (dev >= 0 ? "+" : "") + dev.toFixed(1) + " ms");
       }
       $("info").textContent =
-        hint ||
-        ($("color").value === "Timing"
+        $("color").value === "Timing"
           ? "Blue early · amber late · green ±5 ms"
-          : "Hover a note to inspect it");
-      for (let p of pedals)
-        rect(x(p.t), h - 14, x(p.end ?? take.len) - x(p.t), 6, "#a69eee");
+          : "Hover a note to inspect it";
+      $("readout").textContent =
+        busy() &&
+        (document.body.classList.contains("focus") || innerWidth < 951)
+          ? $("status").textContent
+          : hint;
+      if (lanes)
+        for (let p of pedals)
+          rect(x(p.t), h - 14, x(p.end ?? take.len) - x(p.t), 6, "#a69eee");
       rect(x(pos), 0, 2, h, "#fff");
       c.restore();
-      label("VEL", 8, h - 46);
-      label("PED", 8, h - 8);
+      if (lanes) label("VEL", 8, h - 46);
+      if (lanes) label("PED", 8, h - 8);
+      if (!keys.clientWidth) return;
       c = canvas(keys);
+      c.scale(1, keys.clientHeight / 78);
       let first = Math.floor(low / 12) * 12,
         last = Math.min(127, Math.ceil((high + 1) / 12) * 12 - 1),
         white = [];
@@ -942,6 +1151,7 @@
       $("pan").value = t - (t - view) * 2 ** (z - $("zoom").value);
     };
     onkeydown = (e) => {
+      if ($("settings").open) return;
       if (e.key === "Escape") return $("stop").click();
       if (
         e.repeat ||
@@ -951,6 +1161,7 @@
       )
         return;
       let action = {
+        f: () => $("focusMode").click(),
         r: record,
         " ": play,
         Enter: () => jump(0),
@@ -966,6 +1177,146 @@
       }
     };
     onpagehide = finish;
+    $("focusMode").onclick = () => {
+      let focused = document.body.classList.toggle("focus");
+      $("focusMode").textContent = focused ? "Exit focus" : "⛶ Focus";
+    };
+    for (let id of ["keyboard", "lanes"])
+      $(id).onclick = () => {
+        $(id).ariaPressed = String($(id).ariaPressed !== "true");
+        $("keys").hidden = $("keyboard").ariaPressed !== "true";
+      };
+    for (let n = 1; n <= 32; n++) $("numerator").add(new Option(n, n));
+    for (let d of [1, 2, 4, 8, 16, 32]) $("denominator").add(new Option(d, d));
+    let previewTimer, previewStart;
+    function stopPreview() {
+      clearInterval(previewTimer);
+      previewTimer = null;
+      silence();
+      $("listen").textContent = "▶︎ Listen";
+      for (let b of $("beats").children) b.classList.remove("live");
+    }
+    function clickSound(accent, weak, when) {
+      sound(
+        [850, 1450, 2400][$("tone").selectedIndex] * (accent ? 1.6 : 1),
+        when,
+        +$("vol").value / (weak ? 900 : 330),
+        $("tone").selectedIndex === 1 ? 0.19 : 0.055,
+      );
+    }
+    function listen() {
+      stopPreview();
+      audio();
+      $("listen").textContent = "■ Stop";
+      let tick = 0,
+        sub = +$("sub").value,
+        n = +$("numerator").value;
+      let step = 240 / (+$("bpm").value * +$("denominator").value * sub);
+      previewStart = ctx.currentTime + 0.05;
+      previewTimer = setInterval(() => {
+        let elapsed = ctx.currentTime - previewStart;
+        tick = Math.max(tick, Math.floor(elapsed / step));
+        while (tick * step < elapsed + 0.09) {
+          let accent = $("pattern").value[Math.floor(tick / sub) % n];
+          if (accent !== "-")
+            clickSound(
+              accent === "X" && tick % sub === 0,
+              tick % sub,
+              Math.max(ctx.currentTime, previewStart + tick * step),
+            );
+          tick++;
+        }
+        let current = Math.floor(elapsed / (step * sub)) % n;
+        Array.from($("beats").children).forEach((b, i) =>
+          b.classList.toggle("live", current === i),
+        );
+      }, 15);
+    }
+    $("listen").onclick = () => (previewTimer ? stopPreview() : listen());
+    function summary() {
+      $("metroSettings").textContent =
+        $("bpm").value + " BPM · " + $("meter").value + " ▾";
+      $("metroSettings").classList.toggle("active", $("metro").checked);
+    }
+    function syncPanel() {
+      summary();
+      $("tempo").value = $("bpm").value;
+      let [n, d] = $("meter").value.split("/");
+      $("numerator").value = n;
+      $("denominator").value = d;
+      $("beats").replaceChildren();
+      for (let i = 0; i < +n; i++) {
+        let b = document.createElement("button"),
+          p = $("pattern").value[i] || "x";
+        b.className = p === "X" ? "accent" : p === "x" ? "" : "mute";
+        b.textContent = (p === "X" ? "◆ " : p === "x" ? "● " : "– ") + (i + 1);
+        b.ariaLabel =
+          "Beat " +
+          (i + 1) +
+          " " +
+          { X: "accent", x: "regular", "-": "silent" }[p];
+        b.onclick = () => {
+          let pattern = Array.from($("pattern").value);
+          pattern[i] = p === "X" ? "x" : p === "x" ? "-" : "X";
+          $("pattern").value = pattern.join("");
+          syncPanel();
+        };
+        $("beats").append(b);
+      }
+      $("divisionLabel").textContent =
+        "Subdivision · clicks per 1/" + d + " note";
+      $("divisions").replaceChildren();
+      ["Single", "Double", "Triplet", "Four"].forEach((name, i) => {
+        let b = document.createElement("button");
+        b.innerHTML = "<span>" + "●".repeat(i + 1) + "</span>" + name;
+        b.ariaPressed = String(+$("sub").value === i + 1);
+        b.onclick = () => {
+          $("sub").value = i + 1;
+          syncPanel();
+        };
+        $("divisions").append(b);
+      });
+      if (previewTimer) listen();
+    }
+    $("metro").onchange = summary;
+    $("metroSettings").onclick = () => {
+      if (busy()) return;
+      halt();
+      syncPanel();
+      $("settings").showModal();
+      $("settings").scrollTop = 0;
+    };
+    $("settings").onclose = () => {
+      if (previewTimer) stopPreview();
+      summary();
+    };
+    $("off").onclick = () => {
+      $("metro").checked = false;
+      $("settings").close();
+    };
+    $("done").onclick = () => {
+      if (take.meter === $("meter").value) {
+        take.pattern = $("pattern").value;
+        take.sub = +$("sub").value;
+      }
+      $("metro").checked = true;
+      $("settings").close();
+    };
+    $("numerator").onchange = $("denominator").onchange = () => {
+      $("meter").value = $("numerator").value + "/" + $("denominator").value;
+      $("meter").dispatchEvent(new Event("change"));
+      syncPanel();
+    };
+    function tempo(v) {
+      $("bpm").value = clamp(Math.round(+v), 20, 400);
+      updateGrid();
+      syncPanel();
+    }
+    $("bpm").onchange = () => tempo($("bpm").value);
+    $("tempo").oninput = () => tempo($("tempo").value);
+    $("minus").onclick = () => tempo(+$("bpm").value - 1);
+    $("plus").onclick = () => tempo(+$("bpm").value + 1);
+    $("tap").addEventListener("click", syncPanel);
     load(historyList[0] || sample);
     draw();
     $("save").onclick = () => {
