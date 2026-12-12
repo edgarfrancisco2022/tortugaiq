@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>PianoLab · TortugaIQ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1680px;
+      padding: 0 3vw 20px;
+      background: #0e1116;
+      color: #edf2f8;
+      font: 14px system-ui;
+      --mint: #65e5c3;
+      color-scheme: dark;
+    }
+    header,
+    section,
+    footer,
+    div,
+    label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      height: 62px;
+    }
+    strong {
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+    b,
+    output {
+      color: var(--mint);
+    }
+    header b {
+      background: var(--mint);
+      color: #122421;
+      font: bold 22px monospace;
+      letter-spacing: -4px;
+      padding: 6px 12px 6px 8px;
+      border-radius: 9px;
+    }
+    i {
+      flex: 1;
+    }
+    button,
+    select,
+    input {
+      accent-color: var(--mint);
+      cursor: pointer;
+      border: 1px solid #333c48;
+      border-radius: 7px;
+      background: #212832;
+      color: inherit;
+      padding: 8px;
+      font: inherit;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--mint);
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    #rec {
+      background: #40242c;
+      color: #ff929a;
+      border-color: #78404c;
+    }
+    #play {
+      color: #122421;
+      background: var(--mint);
+      min-width: 84px;
+      font-weight: bold;
+    }
+    section,
+    details {
+      padding: 10px;
+      background: #171c24;
+      border: 1px solid #2a323d;
+      border-radius: 10px;
+      margin-bottom: 7px;
+    }
+    label,
+    footer,
+    small,
+    summary {
+      font-size: 13px;
+      color: #a6b3c4;
+    }
+    summary {
+      cursor: pointer;
+    }
+    details div {
+      margin-top: 12px;
+    }
+    output,
+    time {
+      font: 16px monospace;
+    }
+    input[type="range"] {
+      padding: 0;
+      width: 104px;
+    }
+    #seek {
+      width: 100%;
+      margin: 4px 0;
+    }
+    #roll {
+      width: 100%;
+      height: max(220px, calc(100vh - 534px));
+      cursor: crosshair;
+      touch-action: none;
+      border-radius: 8px;
+    }
+    #keys {
+      width: 100%;
+      height: 78px;
+      touch-action: none;
+    }
+    footer {
+      padding: 9px 0;
+    }
+    #info {
+      font: 13px monospace;
+      color: var(--mint);
+    }
+    #speed {
+      width: 70px;
+    }
+    #meter {
+      width: 65px;
+    }
+    #bpm {
+      width: 76px;
+    }
+    #status {
+      color: #ffcc88;
+    }
+    select {
+      max-width: 210px;
+    }
+  </style>
+  <header>
+    <b>▮▏▮</b><strong>PianoLab</strong><i></i
+    ><span id="status">Try the sample or connect a keyboard</span
+    ><button id="connect">Connect MIDI</button>
+  </header>
+  <section>
+    <button id="rec">● Record</button
+    ><button id="home" title="Return to start">|◀︎</button
+    ><button id="play">▶︎ Play</button
+    ><button id="stop" title="Stop">■</button> <output id="clock"></output
+    ><time id="total"></time><i></i>
+    <label><input type="checkbox" id="loop" />Loop</label>
+    <button id="half">½×</button
+    ><label
+      >Speed
+      <input type="number" id="speed" min="10" max="300" value="100" />%</label
+    ><button id="normal">1×</button><button id="fast">1½×</button>
+    <input
+      type="range"
+      id="seek"
+      aria-label="Recording position"
+      min="0"
+      step="any"
+      value="0"
+    />
+  </section>
+  <section>
+    <label><input type="checkbox" id="metro" />Metronome</label
+    ><label
+      >♩ BPM
+      <input id="bpm" type="number" value="100" min="20" max="400" /></label
+    ><button id="tap">Tap</button>
+    <label>Meter <input id="meter" value="4/4" list="meters" /></label
+    ><datalist id="meters">
+      <option>3/4</option>
+      <option>4/4</option>
+      <option>6/8</option>
+      <option>9/8</option>
+      <option>12/8</option>
+      <option>5/4</option>
+      <option>7/8</option>
+    </datalist>
+    <label
+      >Count-in<select id="count">
+        <option value="1">1 bar</option>
+        <option value="2">2 bars</option>
+        <option value="0">None</option>
+      </select></label
+    >
+    <i></i
+    ><select id="takes" aria-label="Takes"></select
+    ><button id="save">Export MIDI ↓</button>
+  </section>
+  <details>
+    <summary>Click pattern & sound · MIDI output</summary>
+    <div>
+      <label>Pattern <input size="10" id="pattern" value="Xxxx" /></label
+      ><small>X accent · x click · – silent per meter unit</small>
+      <label
+        >Clicks per unit<select id="sub">
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+          <option>4</option>
+        </select></label
+      >
+      <select aria-label="Sound" id="tone">
+        <option>Wood</option>
+        <option>Bell</option>
+        <option>Tick</option>
+      </select>
+      <label>Volume<input type="range" id="vol" value="50" /></label
+      ><label
+        >Playback<select id="out">
+          <option value="">Browser synth</option>
+        </select></label
+      >
+    </div>
+  </details>
+  <footer>
+    <label
+      >Grid<select id="grid">
+        <option>Off</option>
+        <option>1/2</option>
+        <option>1/4</option>
+        <option>1/8</option>
+        <option selected>1/16</option>
+        <option>1/32</option>
+        <option>1/64</option>
+        <option>1/8T</option>
+        <option>1/16T</option>
+      </select></label
+    >
+    <select id="color" aria-label="Note colors">
+      <option>Velocity</option>
+      <option>Timing</option>
+      <option>Neutral</option>
+    </select>
+    <label><input type="checkbox" checked id="follow" />Follow</label>
+    <label
+      >Zoom<input type="range" min="0" max="10" step=".1" value="0" id="zoom"
+    /></label>
+    <label
+      >Range<select id="range">
+        <option value="0">Fit notes</option>
+        <option value="12">1 octave</option>
+        <option value="24">2 octaves</option>
+        <option value="48">4 octaves</option>
+        <option value="88">88 keys</option>
+      </select></label
+    >
+    <i></i><span id="info">Hover a note to inspect it</span>
+  </footer>
+  <canvas id="roll"></canvas>
+  <input
+    type="range"
+    id="pan"
+    min="0"
+    step="any"
+    value="0"
+    style="width: 100%"
+    aria-label="Scroll timeline"
+  />
+  <canvas id="keys"></canvas>
+  <footer>
+    R Record / finish · Space Play / pause · Drag on grid to loop · Click to
+    seek · Wheel to zoom · Shift + wheel to change pitch range<i></i>Local takes
+    only
+  </footer>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      now = () => performance.now(),
+      clamp = (n, a, b) => Math.max(a, Math.min(b, n)),
+      nameOf = (n) =>
+        "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split(" ")[n % 12] +
+        (Math.floor(n / 12) - 1);
+    const sample = {
+      name: "Sample · Arpeggios",
+      len: 9600,
+      bpm: 100,
+      meter: "4/4",
+      pattern: "Xxxx",
+      sub: 1,
+      events: [],
+    };
+    for (let i = 0; i < 64; i++) {
+      let k = [60, 64, 67, 72, 76, 72, 67, 64][i % 8] + [0, -3, -5, -7][i >> 4],
+        t = i * 150 + Math.sin(i * 2) * 17;
+      sample.events.push(
+        [t, 144, k, Math.round(78 + 25 * Math.cos(i * 0.8))],
+        [t + 125 + 18 * Math.sin(i), 128, k, 0],
+      );
+      if (i % 8 === 0)
+        sample.events.push(
+          [t, 144, k - 12, 70],
+          [t + 920, 128, k - 12, 0],
+          [t + 20, 176, 64, 127],
+          [t + 1150, 176, 64, 0],
+        );
+    }
+    sample.events.sort((a, b) => a[0] - b[0]);
+    let historyList = [],
+      take = sample,
+      pos = 0,
+      mode = "idle",
+      start,
+      origin,
+      rate = 1,
+      A = 0,
+      B = 0,
+      midi,
+      input,
+      output,
+      ctx,
+      voices = {},
+      pending = [],
+      index = 0,
+      beat = 0,
+      notes = [],
+      pedals = [],
+      dirty = true,
+      shift = 0;
+    const busy = () => ["armed", "record"].includes(mode),
+      message = (s) => ($("status").textContent = s),
+      fmt = (t) => new Date(Math.max(0, t)).toISOString().slice(14, 23);
+    try {
+      historyList = JSON.parse(localStorage.pianoLab || "[]");
+    } catch {}
+    function list() {
+      $("takes").replaceChildren(
+        ...[...historyList, sample].map(
+          (x, i) => new Option(x.name, i, false, x === take),
+        ),
+      );
+    }
+    function load(x) {
+      halt();
+      take = x;
+      pos = A = B = shift = 0;
+      dirty = true;
+      $("loop").checked = false;
+      $("zoom").value = 0;
+      $("pan").value = 0;
+      for (let id of ["bpm", "meter", "pattern", "sub"]) $(id).value = x[id];
+      $("metro").checked = !!x.click;
+      $("grid").value = x.free ? "Off" : "1/16";
+      list();
+    }
+    $("takes").onchange = (e) =>
+      load([...historyList, sample][+e.target.value]);
+    function audio() {
+      ctx ??= new AudioContext({ latencyHint: "interactive" });
+      ctx.resume();
+    }
+    function silence() {
+      output?.clear();
+      if (output?.state === "connected")
+        for (let c = 0; c < 16; c++)
+          for (let k of [64, 123]) output.send([176 + c, k, 0]);
+      for (let o of pending) o.stop();
+      pending = [];
+      voices = {};
+    }
+    function halt() {
+      if (mode === "play") silence();
+      else if (busy()) {
+        for (let o of pending) o.stop();
+        pending = [];
+      }
+      mode = "idle";
+      $("play").textContent = "▶︎ Play";
+      $("rec").textContent = "● Record";
+      for (let id of [
+        "takes",
+        "metro",
+        "meter",
+        "pattern",
+        "sub",
+        "bpm",
+        "tap",
+        "save",
+        "play",
+        "seek",
+        "out",
+      ])
+        $(id).disabled = false;
+    }
+    function finish() {
+      if (!busy()) {
+        halt();
+        return;
+      }
+      let x = take,
+        keep =
+          mode === "record" &&
+          x.events.some((e) => (e[1] & 240) === 144 && e[3]);
+      halt();
+      if (keep) {
+        x.len = Math.max(1, now() - start, x.events.at(-1)[0]);
+        historyList.unshift(x);
+        try {
+          localStorage.pianoLab = JSON.stringify(historyList);
+          message("Saved on this device");
+        } catch {
+          message("Storage full · export before closing");
+        }
+      }
+      if (!keep) message("Recording cancelled");
+      load(keep ? x : previous);
+    }
+    let previous;
+    function receive({ data, timeStamp }) {
+      let [s, k, v] = data,
+        type = s & 240;
+      if (
+        !busy() ||
+        ![128, 144, 176].includes(type) ||
+        (type === 176 && k !== 64)
+      )
+        return;
+      if (mode === "armed") {
+        if (type !== 144 || !v) return;
+        mode = "record";
+        start = timeStamp;
+        message("Recording");
+      }
+      if (timeStamp >= start - 120)
+        take.events.push([timeStamp - start, s, k, v]);
+      dirty = true;
+    }
+    function devices() {
+      let inputs = [...midi.inputs.values()],
+        next =
+          inputs.find((x) => /yamaha|digital piano|p-45/i.test(x.name)) ||
+          inputs[0];
+      if (input !== next) {
+        if (input) input.onmidimessage = null;
+        if (busy()) finish();
+        input = next;
+        if (input) input.onmidimessage = receive;
+      }
+      if (mode === "play") halt();
+      let outs = [...midi.outputs.values()];
+      $("out").replaceChildren(
+        new Option("Browser synth", ""),
+        ...outs.map((x) => new Option(x.name, x.id)),
+      );
+      $("out").value = outs.find((x) => x.name === input?.name)?.id || "";
+      $("connect").textContent = input?.name || "Connect MIDI";
+      message(input ? "● MIDI ready" : "Connect a USB MIDI keyboard");
+    }
+    async function connect() {
+      try {
+        midi = await navigator.requestMIDIAccess();
+        midi.onstatechange = (e) => {
+          if (e.port.state === "disconnected" || e.port.connection === "closed")
+            devices();
+        };
+        devices();
+      } catch {
+        message("Allow MIDI in desktop Chrome or Edge over HTTPS");
+      }
+    }
+    $("connect").onclick = connect;
+    navigator.permissions
+      ?.query({ name: "midi", sysex: false })
+      .then((p) => {
+        if (p.state === "granted") connect();
+      })
+      .catch(() => {});
+    function updateGrid() {
+      if (!take.free || busy()) return;
+      take.bpm = clamp(+$("bpm").value, 20, 400);
+      if (/^[1-9]\d?\/(1|2|4|8|16|32)$/.test($("meter").value))
+        take.meter = $("meter").value;
+      jump(pos);
+    }
+    $("bpm").addEventListener("change", updateGrid);
+    $("meter").addEventListener("change", updateGrid);
+    function unit() {
+      return 240000 / (take.bpm * +take.meter.split("/")[1]);
+    }
+    function record() {
+      if (busy()) return finish();
+      audio();
+      if (!input)
+        return connect().then(() => {
+          if (input && !busy()) record();
+        });
+      halt();
+      previous = take;
+      if (!/^([1-9]|[12]\d|3[0-2])\/(1|2|4|8|16|32)$/.test($("meter").value))
+        return message("Use a meter such as 3/4 or 6/8");
+      let click = $("metro").checked;
+      take = {
+        name:
+          "Take " +
+          (historyList.length + 1) +
+          " · " +
+          new Date().toLocaleTimeString(),
+        click,
+        free: !click,
+        len: 0,
+        events: [],
+        bpm: clamp(+$("bpm").value, 20, 400),
+        meter: $("meter").value,
+        pattern: $("pattern").value,
+        sub: +$("sub").value,
+      };
+      beat = -parseInt(take.meter) * take.sub * +$("count").value;
+      start = now() + 100 - (beat * unit()) / take.sub;
+      mode = click ? "record" : "armed";
+      pos = A = B = 0;
+      dirty = true;
+      rate = 1;
+      $("grid").value = click ? "1/16" : "Off";
+      $("loop").checked = false;
+      $("rec").textContent = "■ Finish";
+      for (let id of [
+        "takes",
+        "metro",
+        "meter",
+        "pattern",
+        "sub",
+        "bpm",
+        "tap",
+        "save",
+        "play",
+        "seek",
+        "out",
+      ])
+        $(id).disabled = true;
+      message(click ? "Count-in" : "Waiting for first note…");
+    }
+    $("rec").onclick = record;
+    $("meter").onchange = () => {
+      let n = clamp(parseInt($("meter").value) || 4, 1, 32);
+      $("pattern").value = Array.from({ length: n }, (_, i) =>
+        !i || (n > 3 && n % 3 === 0 && i % 3 === 0) ? "X" : "x",
+      ).join("");
+    };
+    let lastTap;
+    $("tap").onclick = () => {
+      let t = now();
+      if (t - lastTap > 150 && t - lastTap < 3000)
+        $("bpm").value = Math.round(60000 / (t - lastTap));
+      lastTap = t;
+      updateGrid();
+    };
+    function sound(f, t, v, d) {
+      let o = ctx.createOscillator(),
+        g = ctx.createGain();
+      o.frequency.value = f;
+      o.connect(g).connect(ctx.destination);
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.00001, t + d);
+      o.start(t);
+      o.stop(t + d);
+      pending.push(o);
+      o.onended = () => (pending = pending.filter((x) => x !== o));
+      return o;
+    }
+    function send([_, s, k, v], at) {
+      if (output) return output.send([s, k, v], at);
+      let t = ctx.currentTime + Math.max(0, at - now()) / 1000,
+        id = (s & 15) * 128 + k;
+      if ((s & 240) === 176) return;
+      voices[id]?.stop(t);
+      if ((s & 240) === 144 && v)
+        voices[id] = sound(440 * 2 ** ((k - 69) / 12), t, v / 1100, 5);
+      else delete voices[id];
+    }
+    const end = () => ($("loop").checked && B ? B : take.len);
+    function play() {
+      if (busy()) return;
+      if (mode === "play") return halt();
+      audio();
+      if (pos >= end() || ($("loop").checked && pos < A))
+        pos = $("loop").checked ? A : 0;
+      output = midi?.outputs.get($("out").value);
+      mode = "play";
+      rate = clamp(+$("speed").value, 10, 300) / 100;
+      origin = pos;
+      start = now() + 35;
+      index = 0;
+      beat = Math.ceil((pos * take.sub) / unit());
+      let held = new Map();
+      while (index < take.events.length && take.events[index][0] < pos) {
+        let e = take.events[index++],
+          id = (e[1] & 15) * 128 + e[2];
+        if ((e[1] & 240) === 176) held.set(-1 - e[1], e);
+        else if ((e[1] & 240) === 144 && e[3]) held.set(id, e);
+        else held.delete(id);
+      }
+      for (let e of held.values()) send(e, start);
+      $("play").textContent = "Ⅱ Pause";
+    }
+    function jump(t) {
+      if (busy()) return;
+      let resume = mode === "play";
+      halt();
+      pos = clamp(t, 0, take.len);
+      if (resume) play();
+    }
+    $("play").onclick = play;
+    $("stop").onclick = () => {
+      finish();
+      pos = 0;
+    };
+    $("seek").oninput = (e) => jump(+e.target.value);
+    $("home").onclick = () => jump(0);
+    for (let [id, n] of Object.entries({ half: 50, normal: 100, fast: 150 }))
+      $(id).onclick = () => {
+        $("speed").value = n;
+        jump(pos);
+      };
+    $("speed").onchange = () => {
+      $("speed").value = clamp(+$("speed").value, 10, 300);
+      jump(pos);
+    };
+    $("out").onchange = $("loop").onchange = () => jump(pos);
+    setInterval(() => {
+      if (mode !== "record" && mode !== "play") return;
+      let playing = mode === "play",
+        t = (now() - start) * rate + (playing ? origin : 0),
+        limit = playing ? end() : Infinity;
+      pos = Math.max(0, t);
+      if (!playing) {
+        take.len = pos;
+        message(
+          t < 0
+            ? "Count-in · " +
+                Math.min(
+                  parseInt(take.meter) * +$("count").value,
+                  Math.ceil(-t / unit()),
+                )
+            : "Recording",
+        );
+      }
+      if (t >= limit) {
+        halt();
+        pos = limit;
+        if ($("loop").checked) play();
+        return;
+      }
+      let until = Math.min(limit, t + 85 * rate),
+        step = unit() / take.sub;
+      while (beat * step < until) {
+        let n = parseInt(take.meter),
+          j = ((Math.floor(beat / take.sub) % n) + n) % n,
+          p = take.pattern[j] || "x";
+        if ($("metro").checked && beat * step >= t - 15 && "Xx".includes(p)) {
+          let stamp = ctx.getOutputTimestamp(),
+            delay = (beat * step - t) / rate / 1000;
+          let when = stamp.performanceTime
+            ? stamp.contextTime + (now() - stamp.performanceTime) / 1000 + delay
+            : ctx.currentTime + delay;
+          sound(
+            [850, 1450, 2400][$("tone").selectedIndex] *
+              (p === "X" && beat % take.sub === 0 ? 1.6 : 1),
+            Math.max(ctx.currentTime, when),
+            +$("vol").value / (beat % take.sub ? 900 : 330),
+            $("tone").selectedIndex === 1 ? 0.19 : 0.055,
+          );
+        }
+        beat++;
+      }
+      if (playing)
+        while (index < take.events.length && take.events[index][0] < until) {
+          let e = take.events[index++];
+          send(e, start + (e[0] - origin) / rate);
+        }
+    }, 12);
+    function parse() {
+      notes = [];
+      pedals = [];
+      let active = {};
+      for (let [t, s, k, v] of take.events) {
+        let cc = (s & 240) === 176,
+          id = cc ? -s : (s & 15) * 128 + k;
+        if (active[id]) active[id].end = t;
+        delete active[id];
+        if (cc ? v >= 64 : (s & 240) === 144 && v)
+          (cc ? pedals : notes).push((active[id] = { t, k, v }));
+      }
+      dirty = false;
+    }
+    let view = 0,
+      span = 1,
+      mouse,
+      drag,
+      low,
+      high;
+    const roll = $("roll"),
+      keys = $("keys"),
+      black = (k) => [1, 3, 6, 8, 10].includes(k % 12);
+    function canvas(el) {
+      let r = devicePixelRatio,
+        w = el.clientWidth,
+        h = el.clientHeight;
+      if (el.width !== Math.round(w * r) || el.height !== Math.round(h * r)) {
+        el.width = w * r;
+        el.height = h * r;
+      }
+      let c = el.getContext("2d");
+      c.setTransform(r, 0, 0, r, 0, 0);
+      c.clearRect(0, 0, w, h);
+      return c;
+    }
+    function draw() {
+      requestAnimationFrame(draw);
+      if (dirty) parse();
+      $("clock").textContent = fmt(pos);
+      $("total").textContent = "/ " + fmt(take.len);
+      $("seek").max = take.len || 1;
+      $("seek").value = pos;
+      let w = roll.clientWidth,
+        h = roll.clientHeight,
+        c = canvas(roll);
+      let len = Math.max(take.len, busy() ? 4800 : 1),
+        min = Math.min(0, take.events[0]?.[0] || 0);
+      span = (len - min) / 2 ** +$("zoom").value;
+      $("pan").max = Math.max(0, len - min - span);
+      view = min + +$("pan").value;
+      if (
+        mode !== "idle" &&
+        $("follow").checked &&
+        (pos < view || pos > view + span) &&
+        !drag
+      ) {
+        $("pan").value = pos - min - span * 0.1;
+        view = min + +$("pan").value;
+      }
+      let x = (t) => 48 + ((w - 48) * (t - view)) / span,
+        rect = (a, b, d, e, f) => {
+          c.fillStyle = f;
+          c.fillRect(a, b, d, e);
+        },
+        label = (s, a, b) => {
+          c.fillStyle = "#9caebf";
+          c.fillText(s, a, b);
+        };
+      let l = 128,
+        u = 0;
+      for (let n of notes) {
+        l = Math.min(l, n.k);
+        u = Math.max(u, n.k);
+      }
+      if (!notes.length) {
+        l = 54;
+        u = 72;
+      }
+      let rows = +$("range").value || Math.max(18, u - l + 5);
+      low =
+        rows === 88
+          ? 21
+          : clamp(Math.round((l + u - rows) / 2) + shift, 0, 128 - rows);
+      high = low + rows - 1;
+      let dy = (h - 112) / rows,
+        y = (k) => 28 + (high - k) * dy;
+      c.font = "11px monospace";
+      rect(0, 0, w, h, "#171d26");
+      for (let k = low; k <= high; k++) {
+        rect(0, y(k), w, dy - 0.6, black(k) ? "#11161e" : "#1c232e");
+        if (dy > 12 || k % 12 === 0) label(nameOf(k), 9, y(k) + dy * 0.5 + 4);
+      }
+      c.save();
+      c.beginPath();
+      c.rect(48, 0, w, h);
+      c.clip();
+      let g = $("grid").value,
+        step =
+          (240000 / take.bpm / (parseInt(g.slice(2)) || 1)) *
+          (g.endsWith("T") ? 2 / 3 : 1),
+        bar = unit() * parseInt(take.meter);
+      function lines(d, col, labels) {
+        if (((w - 48) * d) / span < 4 && !labels) return;
+        while (labels && ((w - 48) * d) / span < 72) d *= 2;
+        for (let t = Math.ceil(view / d) * d; t < view + span; t += d) {
+          rect(x(t), 24, 1, h, col);
+          if (labels)
+            label(
+              g === "Off" ? fmt(t) : "Bar " + (Math.round(t / bar) + 1),
+              x(t) + 6,
+              16,
+            );
+        }
+      }
+      if (g === "Off") lines(100, "#394251", true);
+      else {
+        lines(step, "#28323f");
+        lines(unit(), "#364253");
+        lines(bar, "#596577", true);
+      }
+      if ($("loop").checked && B) rect(x(A), 0, x(B) - x(A), h, "#8da6ff22");
+      let held = new Set(),
+        hint = "";
+      for (let n of notes) {
+        let { t, k, v } = n,
+          a = x(t),
+          b = x(n.end ?? take.len),
+          dev = t - Math.round(t / step) * step;
+        if (t <= pos && pos < (n.end ?? take.len)) held.add(k);
+        if (b < 48 || a > w) continue;
+        let col =
+          $("color").value === "Timing" && g !== "Off" && Math.abs(dev) > 5
+            ? dev < 0
+              ? "#91acff"
+              : "#ffac78"
+            : $("color").value === "Velocity"
+              ? "hsl(166 69% " + (27 + v * 0.42) + "%)"
+              : "#65e5c3";
+        rect(a, h - 24 - v * 0.41, 4, v * 0.41, col);
+        if (k < low || k > high) continue;
+        rect(a, y(k) + 1, Math.max(2, b - a - 1), Math.max(1, dy - 2), col);
+        if (
+          mouse &&
+          mouse[0] >= a &&
+          mouse[0] <= b &&
+          mouse[1] >= y(k) &&
+          mouse[1] < y(k) + dy
+        )
+          hint =
+            nameOf(k) +
+            " · " +
+            fmt(t) +
+            " · " +
+            Math.round((n.end ?? take.len) - t) +
+            " ms · velocity " +
+            v +
+            (g === "Off"
+              ? ""
+              : " · " + (dev >= 0 ? "+" : "") + dev.toFixed(1) + " ms");
+      }
+      $("info").textContent =
+        hint ||
+        ($("color").value === "Timing"
+          ? "Blue early · amber late · green ±5 ms"
+          : "Hover a note to inspect it");
+      for (let p of pedals)
+        rect(x(p.t), h - 14, x(p.end ?? take.len) - x(p.t), 6, "#a69eee");
+      rect(x(pos), 0, 2, h, "#fff");
+      c.restore();
+      label("VEL", 8, h - 46);
+      label("PED", 8, h - 8);
+      c = canvas(keys);
+      let first = Math.floor(low / 12) * 12,
+        last = Math.min(127, Math.ceil((high + 1) / 12) * 12 - 1),
+        white = [];
+      for (let k = first; k <= last; k++) if (!black(k)) white.push(k);
+      let size = w / white.length;
+      white.forEach((k, j) => {
+        rect(size * j, 0, size - 1, 76, held.has(k) ? "#65e5c3" : "#dae0e8");
+        if (k % 12 === 0) {
+          c.fillStyle = "#465260";
+          c.fillText(nameOf(k), size * j + 3, 69);
+        }
+      });
+      white.forEach((k, j) => {
+        if (black(k + 1) && k < last)
+          rect(
+            size * (j + 0.69),
+            0,
+            size * 0.62,
+            47,
+            held.has(k + 1) ? "#27b894" : "#161b22",
+          );
+      });
+    }
+    const point = (e) =>
+      clamp(
+        view + ((e.offsetX - 48) * span) / (roll.clientWidth - 48),
+        0,
+        take.len,
+      );
+    roll.onpointerdown = (e) => {
+      if (!busy()) {
+        roll.setPointerCapture(e.pointerId);
+        drag = point(e);
+        $("loop").checked = false;
+        A = B = 0;
+      }
+    };
+    roll.onpointermove = (e) => {
+      mouse = [e.offsetX, e.offsetY];
+      if (drag != null && Math.abs(point(e) - drag) > span * 0.006) {
+        A = Math.min(drag, point(e));
+        B = Math.max(drag, point(e));
+        $("loop").checked = true;
+      }
+    };
+    roll.onpointerup = (e) => {
+      if (drag != null) {
+        jump(B ? A : point(e));
+        drag = null;
+      }
+    };
+    roll.onpointerleave = () => (mouse = null);
+    roll.ondblclick = () => {
+      if (mode !== "play") play();
+    };
+    roll.onwheel = (e) => {
+      e.preventDefault();
+      if (e.shiftKey) {
+        shift += Math.sign(e.deltaY || e.deltaX);
+        return;
+      }
+      let t = point(e),
+        z = +$("zoom").value;
+      $("zoom").value = z - Math.sign(e.deltaY) * 0.4;
+      $("pan").max = take.len;
+      $("pan").value = t - (t - view) * 2 ** (z - $("zoom").value);
+    };
+    onkeydown = (e) => {
+      if (
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        /INPUT|SELECT/.test(e.target.tagName)
+      )
+        return;
+      let action = {
+        r: record,
+        " ": play,
+        Enter: () => jump(0),
+        m: () => $("metro").click(),
+        l: () => $("loop").click(),
+        1: () => $("half").click(),
+        2: () => $("normal").click(),
+        3: () => $("fast").click(),
+      }[e.key];
+      if (action) {
+        e.preventDefault();
+        action();
+      }
+    };
+    onpagehide = finish;
+    load(historyList[0] || sample);
+    draw();
+    $("save").onclick = () => {
+      let track = [],
+        last = 0,
+        tempo = Math.round(60000000 / take.bpm),
+        zero = Math.min(0, take.events[0]?.[0] || 0),
+        [n, d] = take.meter.split("/").map(Number);
+      function delta(t) {
+        let tick = Math.round(((t - zero) * 960000) / tempo),
+          v = tick - last,
+          a = [v & 127];
+        while ((v >>= 7)) a.unshift(128 | (v & 127));
+        track.push(...a);
+        last = tick;
+      }
+      track.push(
+        0,
+        255,
+        81,
+        3,
+        tempo >> 16,
+        (tempo >> 8) & 255,
+        tempo & 255,
+        0,
+        255,
+        88,
+        4,
+        n,
+        Math.log2(d),
+        24,
+        8,
+      );
+      for (let [t, ...data] of take.events) {
+        delta(t);
+        track.push(...data);
+      }
+      delta(take.len);
+      for (let ch of new Set(take.events.map((e) => e[1] & 15)))
+        track.push(176 + ch, 64, 0, 0, 176 + ch, 123, 0, 0);
+      track.push(255, 47, 0);
+      let s = track.length,
+        a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            new Uint8Array([
+              77,
+              84,
+              104,
+              100,
+              0,
+              0,
+              0,
+              6,
+              0,
+              0,
+              0,
+              1,
+              3,
+              192,
+              77,
+              84,
+              114,
+              107,
+              s >>> 24,
+              (s >>> 16) & 255,
+              (s >>> 8) & 255,
+              s & 255,
+              ...track,
+            ]),
+          ],
+          { type: "audio/midi" },
+        ),
+      );
+      a.download = "PianoLab.mid";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
+  </script>
+</html>

@@ -10,6 +10,9 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  async rewrites() {
+    return [{ source: "/pianolab", destination: "/pianolab.html" }]
+  },
   serverExternalPackages: ['nodemailer'],
   experimental: {
     staleTimes: {
