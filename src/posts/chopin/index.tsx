@@ -1303,19 +1303,32 @@ export default function Chopin() {
           And with just 17 recordings of two Chopin études, we can’t say how
           common this pattern is among pianists in general.
         </p>
-        <h3>Do the same timing patterns recur in the same passages?</h3>
+        <h3 id="passage-comparison">Do the same timing patterns recur in the same passages?</h3>
         <p>
           We already know that third intervals tend to be short. Could we
           predict their timing more accurately if we also knew which passage
           the pianist was playing?
         </p>
         <p>
-          We set one recording aside and used the other recordings to predict
-          whether each interval in it would be longer or shorter than a
-          quarter of its beat. Then we shuffled the passages and tried again.
-          We still compared third intervals with third intervals, for example,
-          but they could now come from different parts of the piece.
-          We repeated the test for every recording.
+          We set one recording aside and used the others to predict whether
+          each interval in it would be longer or shorter than a quarter of
+          its beat. We tested those predictions two ways.
+        </p>
+        <p>
+          <strong>Same measure.</strong> Suppose we want to predict the third
+          interval of beat 2 in measure 8. We use how the other pianists played
+          that exact interval in measure 8.
+        </p>
+        <p>
+          <strong>Random measure.</strong> We still use the third interval of
+          beat 2, but we pick the measure at random from the same étude. For
+          example, we might use the prediction from measure 20 to make our
+          guess for measure 8.
+        </p>
+        <p>
+          Both approaches can pick up a general tendency to shorten the third
+          interval. If the first works better, knowing the exact passage helps
+          too. We repeated the comparison for every recording.
         </p>
         <figure>
           <h3>How often did we predict the direction correctly?</h3>
@@ -1325,7 +1338,7 @@ export default function Chopin() {
               {[i ? 61.8 : 71, i ? 54.3 : 62.7].map((v, j) => (
                 <div key={j} className={s.track}>
                   <small>
-                    {j ? 'Shuffled' : 'Same passage'} · {v}%
+                    {j ? 'Random measure' : 'Same measure'} · {v}%
                   </small>
                   <div>
                     <b
@@ -1349,7 +1362,7 @@ export default function Chopin() {
           In both études, knowing how other pianists played the same passage
           helped us predict whether a particular interval would be longer or
           shorter than even spacing. In Waterfall, we got about 71 out of 100
-          guesses right, compared with 63 when we shuffled the passages.
+          guesses right, compared with 63 when we picked the measure at random.
         </p>
         <p>
           Why do these patterns repeat? Pianists might emphasize the same notes,
