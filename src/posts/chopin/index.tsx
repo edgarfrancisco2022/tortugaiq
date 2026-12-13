@@ -48,15 +48,16 @@ function Spacing({ values }: { values: number[] }) {
   )
 }
 function Workshop() {
-  const [offset, set] = useState(20),
-    [duration, change] = useState(100)
+  const [offset, set] = useState(20)
+  const duration = 100
   const a = [duration + offset, duration - offset, duration, duration]
   return (
     <figure>
       <h3>Move the second attack</h3>
       <p>
-        Each segment is one gap in milliseconds. The signed number underneath
-        shows how much longer or shorter it is than an equal gap.
+        With even spacing, each gap lasts 100 ms. Move the slider to see how
+        starting the second note earlier or later changes the two gaps around
+        it.
       </p>
       <Spacing values={a} />
       <label>
@@ -72,23 +73,18 @@ function Workshop() {
           onChange={(e) => set(+e.target.value)}
         />
       </label>
-      <div className={s.row}>
-        {[80, 100, 250, 1000].map((d) => (
-          <button
-            key={d}
-            aria-pressed={d === duration}
-            onClick={() => change(d)}
-          >
-            {d} ms
-          </button>
-        ))}
-      </div>
       <p>
-        Hold the shift at {Math.abs(offset)} ms and try another gap length. One
-        delayed attack stretches the gap before it and shrinks the next one. The
-        absolute differences add up to {Math.abs(offset) * 2} ms. Divide by four
-        to get <b>{Math.abs(offset) / 2} ms</b>. Divide again by {duration} ms
-        and multiply by 100 to get <b>{fixed(stats(a).pct)}%</b>.
+        {offset === 0 ? (
+          'All four gaps are equal, so the mean deviation is zero.'
+        ) : (
+          <>
+            One gap is {Math.abs(offset)} ms longer and another is{' '}
+            {Math.abs(offset)} ms shorter. The last two stay the same. Across
+            all four gaps, the average difference is{' '}
+            <b>{Math.abs(offset) / 2} ms</b>, or <b>{fixed(stats(a).pct)}%</b>{' '}
+            of 100 ms.
+          </>
+        )}
       </p>
     </figure>
   )
@@ -322,7 +318,10 @@ export default function Chopin() {
             long the pianist held the key.
           </p>
           <details>
-            <summary>Why are {speed === 1 ? 'two' : 'three'} different tempos displayed?</summary>
+            <summary>
+              Why are {speed === 1 ? 'two' : 'three'} different tempos
+              displayed?
+            </summary>
             <p>
               BPM means beats per minute. At 1×, {id} averaged {fixed(take.bpm)}{' '}
               BPM across the {take.beats} beats we measured throughout the
@@ -333,8 +332,8 @@ export default function Chopin() {
               At {speed}× you hear this excerpt at an average of{' '}
               {fixed((240000 * speed) / end)} BPM. The grid always spans four
               beats. Switching between “Steady pulse” and “Follow beats” only
-              changes where the vertical grid lines appear. The music sounds
-              the same in both views.
+              changes where the vertical grid lines appear. The music sounds the
+              same in both views.
             </p>
           </details>
           <details onToggle={(e) => expand(e.currentTarget.open)}>
@@ -366,8 +365,8 @@ export default function Chopin() {
               {playing ? 'Stop playback' : 'Hear beat ' + (beat + 1) + ' alone'}
             </button>
             <p>
-              Each bar shows how much time passes before the next note or
-              chord begins. A wider bar means a longer wait.
+              Each bar shows how much time passes before the next note or chord
+              begins. A wider bar means a longer wait.
             </p>
           </details>
         </figure>
