@@ -134,8 +134,8 @@ function BeatDiagram({ times, label }: { times: number[]; label: string }) {
         Follow the dotted lines down to see when the pianist actually started
         each note. The time from one dot to the next is a <b>gap</b>. We also
         call it a <b>time interval</b>. If the pianist presses the second key
-        100 ms after pressing the first, the gap is 100 ms even if the first
-        key is still held down.
+        100 ms after pressing the first, the gap is 100 ms even if the first key
+        is still held down.
       </p>
       <div className={s.row} role="group" aria-label="Highlight an interval">
         {seq(4).map((i) => (
@@ -156,6 +156,276 @@ function BeatDiagram({ times, label }: { times: number[]; label: string }) {
         measurement across both études.
       </p>
     </div>
+  )
+}
+
+type Recording = (typeof takes)[number]
+const two = (x: number) => x.toFixed(2)
+
+function FromBeat({
+  take,
+  part,
+  beat,
+  chooseBeat,
+}: {
+  take: Recording
+  part: number
+  beat: number
+  chooseBeat: (n: number) => void
+}) {
+  const { times, start } = take.clips[part]
+  const four = seq(4).map((i) => gaps(times.slice(i * 4, i * 4 + 5)))
+  const values = four[beat]
+  const { m, ms, pct } = stats(values)
+  const scores = four.map((g) => stats(g).ms)
+  const total = take.ms * take.beats
+  const other = total - mean(scores) * 4
+  return (
+    <section id="calculation">
+      <h2>From four gaps to one result</h2>
+      <p>
+        How do we get from those dots to a number that describes a whole
+        performance? Let’s follow recording <b>{take.id}</b>, the one currently
+        selected in the <a href="#listen">player</a>. We’ll use the original
+        timing even if you’ve slowed it down.
+      </p>
+      <figure>
+        <h3>1 · Measure one beat</h3>
+        <p>
+          Pick a beat from this excerpt. Each button also selects that beat in
+          the diagram above.
+        </p>
+        <div className={s.row}>
+          {four.map((_, i) => (
+            <button
+              key={i}
+              aria-pressed={beat === i}
+              onClick={() => chooseBeat(i)}
+            >
+              Beat {start + i}
+            </button>
+          ))}
+        </div>
+        <p>
+          Beat {start + beat} lasted <b>{two(m * 4)} ms</b>. If the pianist had
+          spaced the notes evenly, each gap would have lasted one quarter of
+          that time, or <b>{two(m)} ms</b>.
+        </p>
+        <table className={s.math}>
+          <thead>
+            <tr>
+              <th>Gap</th>
+              <th>As played</th>
+              <th>How far from equal?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {values.map((v, i) => (
+              <tr key={i}>
+                <th>{i + 1}</th>
+                <td>{two(v)} ms</td>
+                <td>
+                  {Math.abs(v - m) < 0.005
+                    ? 'Equal'
+                    : two(Math.abs(v - m)) +
+                      ' ms ' +
+                      (v > m ? 'longer' : 'shorter')}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          Imagine one gap is 10 ms too long and another is 10 ms too short.
+          Adding +10 and −10 gives zero, even though both gaps changed. So we
+          count each difference as a positive distance. That’s what{' '}
+          <b>absolute</b> means here.
+        </p>
+        <p>
+          To find the <b>mean</b>, add the four distances and divide by four.
+        </p>
+        <div className={s.equation}>
+          {values.map((v) => two(Math.abs(v - m))).join(' + ')}
+          <br />
+          Total ≈ {two(ms * 4)} ms
+          <br />
+          {two(ms * 4)} ms ÷ 4 ≈ <b>{two(ms)} ms</b>
+        </div>
+        <p>
+          The <b>mean absolute deviation</b> is the average distance from equal
+          spacing. On this beat it’s <b>{two(ms)} ms</b>. To see how large that
+          is relative to one equal gap, divide by {two(m)} ms and multiply by
+          100. That gives <b>{two(pct)}%</b> unevenness.
+        </p>
+        <small>
+          We round the numbers for display and calculate with the original
+          values.
+        </small>
+      </figure>
+      <figure>
+        <h3>2 · Average the beats in {take.id}</h3>
+        <p>
+          Each beat gets its own equal gap. If the pianist slows down, the next
+          beat has more time to divide among its four notes. Here’s how the four
+          beats in the player compare. Longer bars mean less even spacing.
+        </p>
+        {scores.map((score, i) => (
+          <div className={s.measure} key={i}>
+            <span>Beat {start + i}</span>
+            <div>
+              <i
+                style={{
+                  width: (100 * score) / Math.max(...scores) + '%',
+                  background: i === beat ? gold : mint,
+                }}
+              />
+            </div>
+            <span>{two(score)} ms</span>
+          </div>
+        ))}
+        <p>
+          The four scores above add up to {two(mean(scores) * 4)} ms. The other{' '}
+          {take.beats - 4} beats we measured in {take.id} contribute another{' '}
+          {two(other)} ms. We add them all together and divide by the number of
+          beats.
+        </p>
+        <div className={s.equation}>
+          {two(total)} ms ÷ {take.beats} beats = <b>{two(take.ms)} ms</b>
+        </div>
+        <p>
+          That’s the average difference between a played gap and an equal gap
+          across this recording. We average the beat percentages separately to
+          get <b>{two(take.pct)}%</b>. This lets a fast beat and a slow beat
+          each contribute once.
+        </p>
+      </figure>
+    </section>
+  )
+}
+
+function RecordingSummary({ initial }: { initial: string }) {
+  const [piece, setPiece] = useState(initial[0])
+  const [unit, setUnit] = useState<'ms' | 'pct'>('ms')
+  const ordered = takes
+    .filter((t) => t.id.startsWith(piece))
+    .sort((a, b) => a[unit] - b[unit])
+  const n = ordered.length
+  const center = ordered.slice(Math.floor((n - 1) / 2), Math.floor(n / 2) + 1)
+  const format = (v: number) => two(v) + (unit === 'ms' ? ' ms' : '%')
+  const average = mean(ordered.map((t) => t[unit]))
+  const median = mean(center.map((t) => t[unit]))
+  const [extra, move] = useState(0)
+  const largest = ordered[n - 1]
+  return (
+    <figure>
+      <h3>3 · Find the middle recording</h3>
+      <p>
+        Now each recording contributes one number, even if we could measure more
+        beats in one than another. We sort the recordings from most even to
+        least even. The <b>median</b> is the value in the middle.
+      </p>
+      <div className={s.row} role="group" aria-label="Compare recordings">
+        {['Waterfall', 'Torrent'].map((t) => (
+          <button
+            key={t}
+            aria-pressed={piece === t[0]}
+            onClick={() => {
+              setPiece(t[0])
+              move(0)
+            }}
+          >
+            {t}
+          </button>
+        ))}
+        {(['ms', 'pct'] as const).map((u) => (
+          <button
+            key={u}
+            aria-pressed={u === unit}
+            onClick={() => {
+              setUnit(u)
+              move(0)
+            }}
+          >
+            {u === 'ms' ? 'ms' : '%'}
+          </button>
+        ))}
+      </div>
+      <small>
+        {unit === 'ms'
+          ? 'Average deviation in milliseconds'
+          : 'Average deviation as a percentage of each beat’s equal gap'}
+      </small>
+      {ordered.map((t) => (
+        <div className={s.measure} key={t.id}>
+          <span>
+            {t.id}
+            {center.includes(t) ? ' · mid' : ''}
+          </span>
+          <div>
+            <i
+              style={{
+                width: t[unit] * 5 + '%',
+                background: center.includes(t) ? gold : mint,
+              }}
+            />
+          </div>
+          <span>{format(t[unit])}</span>
+        </div>
+      ))}
+      <p>
+        {n % 2 === 0 ? (
+          <>
+            With eight recordings the center falls between the fourth and fifth.
+            We take the mean of the two gold values, {center[0].id} and{' '}
+            {center[1].id}, to get <b>{format(median)}</b>.
+          </>
+        ) : (
+          <>
+            With nine recordings the fifth one, {center[0].id}, sits right in
+            the middle. Four scores are lower and four are higher. The median is{' '}
+            <b>{format(median)}</b>.
+          </>
+        )}
+      </p>
+      <p>
+        What if we added up all {n === 8 ? 'eight' : 'nine'} scores and divided
+        by {n}? That gives the <b>mean of the recordings</b>, {format(average)}.
+      </p>
+      <div className={s.trial}>
+        <h3>Why choose the median?</h3>
+        <p>
+          Try a thought experiment. Imagine the largest score, {largest.id}, had
+          been much higher. Drag the slider to change just that one number. The
+          recordings above stay untouched.
+        </p>
+        <label>
+          Hypothetical {largest.id} score · {format(largest[unit] + extra)}
+          <input
+            type="range"
+            min="0"
+            max="20"
+            step=".5"
+            value={extra}
+            onChange={(e) => move(+e.target.value)}
+          />
+        </label>
+        <div className={s.row} aria-live="polite">
+          <span>
+            Mean <b>{format(average + extra / n)}</b>
+          </span>
+          <span>
+            Median <b>{format(median)}</b>
+          </span>
+          <button onClick={() => move(0)}>Reset</button>
+        </div>
+        <p>
+          The mean rises because the total rises. The median stays put because
+          the same values still occupy the middle. We wanted to describe a
+          typical performance, so we chose the median. With such a small sample,
+          changing a recording near the middle could still shift the result.
+        </p>
+      </div>
+    </figure>
   )
 }
 
@@ -623,12 +893,16 @@ export default function Chopin() {
             passage less likely to enter the sample.
           </p>
         </figure>
-        <p>
-          We average the four distances in each beat, then average those beat
-          scores within a performance. Finally we sort the performance averages
-          and take their middle value, the <b>median</b>. With eight values we
-          average the middle two. Each recording gets one vote.
-        </p>
+        <FromBeat
+          take={take}
+          part={part}
+          beat={beat}
+          chooseBeat={(i) => {
+            player.stop()
+            focus(i)
+          }}
+        />
+        <RecordingSummary key={id[0]} initial={id} />
         <h2>03　About thirteen milliseconds</h2>
         <div className={s.pair}>
           {['Waterfall', 'Torrent'].map((title, i) => (

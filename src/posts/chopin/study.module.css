@@ -376,3 +376,59 @@
   display: block;
   text-align: center;
 }
+.math {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: clamp(12px, 2.4vw, 16px);
+}
+.math :is(td, th) {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 3px;
+  text-align: right;
+}
+.math th:first-child {
+  text-align: left;
+}
+.math td:nth-child(2) {
+  white-space: nowrap;
+}
+.math thead {
+  color: var(--gold);
+}
+.equation {
+  background: #091c29;
+  padding: 14px 8px;
+  text-align: center;
+  line-height: 1.9;
+  border-radius: 10px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: clamp(12px, 2.5vw, 17px);
+}
+.measure {
+  display: grid;
+  grid-template-columns: 5em 1fr 5.4em;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(12px, 2.5vw, 15px);
+  margin: 10px 0;
+}
+.measure div {
+  background: #263e4e;
+}
+.measure i,
+.measure div {
+  height: 10px;
+  display: block;
+  border-radius: 3px;
+}
+.measure span:last-child {
+  text-align: right;
+}
+.trial {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 22px;
+}
+.trial .row {
+  justify-content: space-between;
+}
