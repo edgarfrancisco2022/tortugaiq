@@ -364,3 +364,15 @@
     flex-wrap: wrap;
   }
 }
+.diagram {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.page .diagram svg {
+  max-width: 520px;
+  margin: 20px auto 0;
+}
+.diagram > small {
+  display: block;
+  text-align: center;
+}

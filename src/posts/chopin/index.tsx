@@ -47,6 +47,116 @@ function Spacing({ values }: { values: number[] }) {
     </>
   )
 }
+function BeatDiagram({ times, label }: { times: number[]; label: string }) {
+  const [gap, selectGap] = useState(3)
+  const offsets = times.map((t) => t - times[0])
+  const x = offsets.map((t) => 20 + (320 * t) / offsets[4])
+  const lengths = gaps(offsets)
+  return (
+    <div className={s.diagram}>
+      <p>
+        A <b>beat</b> is the time from one tap of your foot to the next. Here
+        the score divides one beat into four equal parts. Each part is a{' '}
+        <b>sixteenth note</b>.
+      </p>
+      <svg
+        viewBox="0 0 360 227"
+        role="img"
+        aria-label="Four sixteenth notes joined by two beams fill one beat. Lines connect the written notes to the recorded starts below. The fifth note begins the next beat."
+      >
+        <text x="20" y="14" fill={gold}>
+          One beat
+        </text>
+        <text x="340" y="14" textAnchor="end" fill={gold}>
+          Next beat
+        </text>
+        <path d="M20 34v-9h320v9" fill="none" stroke={gold} />
+        <path d="M26 42H266M26 50H266" stroke={mint} strokeWidth="4" />
+        {x.map((at, i) => {
+          const scoreX = 20 + i * 80,
+            color = i % 4 ? mint : gold
+          return (
+            <g key={i}>
+              <ellipse
+                cx={scoreX}
+                cy="77"
+                rx="7"
+                ry="5"
+                fill={color}
+                transform={`rotate(-25 ${scoreX} 77)`}
+              />
+              <path d={`M${scoreX + 6} 77V40`} stroke={color} strokeWidth="2" />
+              <text x={scoreX} y="101" textAnchor="middle">
+                {i + 1}
+              </text>
+              <line
+                x1={scoreX}
+                y1="110"
+                x2={at}
+                y2="152"
+                stroke="#87a8b8"
+                strokeDasharray="3 3"
+              />
+            </g>
+          )
+        })}
+        <path d="M20 160H340" stroke="#678492" />
+        <line
+          x1={x[gap]}
+          x2={x[gap + 1]}
+          y1="160"
+          y2="160"
+          stroke={gold}
+          strokeWidth="4"
+        />
+        {x.map((at, i) => (
+          <circle
+            key={i}
+            cx={at}
+            cy="160"
+            r={i === gap || i === gap + 1 ? 6 : 4}
+            fill={i === gap || i === gap + 1 ? gold : mint}
+          />
+        ))}
+        {lengths.map((v, i) => (
+          <g key={i} fill={i === gap ? gold : '#c2d3dc'} textAnchor="middle">
+            <text x={(x[i] + x[i + 1]) / 2} y="186">
+              Gap {i + 1}
+            </text>
+            <text x={(x[i] + x[i + 1]) / 2} y="205">
+              {fixed(v)} ms
+            </text>
+          </g>
+        ))}
+      </svg>
+      <small>{label} · Recorded timing at 1×</small>
+      <p>
+        Follow the dotted lines down to see when the pianist actually started
+        each note. The time from one dot to the next is a <b>gap</b>. We also
+        call it a <b>time interval</b>. The two notes may still overlap.
+      </p>
+      <div className={s.row} role="group" aria-label="Highlight an interval">
+        {seq(4).map((i) => (
+          <button key={i} aria-pressed={gap === i} onClick={() => selectGap(i)}>
+            Gap {i + 1}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite">
+        Note {gap + 2} starts <b>{fixed(lengths[gap])} ms</b> after note{' '}
+        {gap + 1}.{' '}
+        {gap === 3
+          ? 'This last gap ends on the first note of the next beat.'
+          : 'Select Gap 4 to see why we need the next beat.'}
+      </p>
+      <p>
+        That gives us <b>four intervals per beat</b>. We repeated this
+        measurement across both études.
+      </p>
+    </div>
+  )
+}
+
 function Workshop() {
   const [offset, set] = useState(20)
   const duration = 100
@@ -480,14 +590,18 @@ export default function Chopin() {
           nine of No. 4 from the International Piano-e-Competition.
         </p>
         <p>
-          We looked for beats where the score calls for four sixteenth notes
-          in a row. Those four notes give us only three gaps. To measure the
-          fourth gap, we also need to know when the first note of the next
-          beat begins. We included a beat only if we could find all five
-          notes in the MIDI recording in the order they appear in the score.
+          We looked for beats where the score calls for four sixteenth notes in
+          a row. Those four notes give us only three gaps. To measure the fourth
+          gap, we also need to know when the first note of the next beat begins.
+          We included a beat only if we could find all five notes in the MIDI
+          recording in the order they appear in the score.
         </p>
         <figure>
           <h3>Where the numbers come from</h3>
+          <BeatDiagram
+            times={original.slice(beat * 4, beat * 4 + 5)}
+            label={id + ' · Beat ' + (clip.start + beat)}
+          />
           {['Waterfall', 'Torrent'].map((name, i) => (
             <div key={name} className={s.track}>
               <small>
