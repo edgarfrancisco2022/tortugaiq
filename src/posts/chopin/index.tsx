@@ -10,7 +10,7 @@ const gold = '#ffda92',
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i)
 const fixed = (n: number) => n.toFixed(1)
 const mean = (a: number[]) => a.reduce((v, x) => v + x, 0) / a.length
-function gaps(t: number[]) {
+function intervals(t: number[]) {
   return t.slice(1).map((x, i) => x - t[i])
 }
 function stats(g: number[]) {
@@ -35,7 +35,7 @@ function Spacing({ values }: { values: number[] }) {
       </div>
       <div className={s.row}>
         <small>
-          Equal gap <b>{fixed(m)} ms</b>
+          Even interval <b>{fixed(m)} ms</b>
         </small>
         <small>
           Mean deviation{' '}
@@ -48,10 +48,10 @@ function Spacing({ values }: { values: number[] }) {
   )
 }
 function BeatDiagram({ times, label }: { times: number[]; label: string }) {
-  const [gap, selectGap] = useState(3)
+  const [interval, selectInterval] = useState(3)
   const offsets = times.map((t) => t - times[0])
   const x = offsets.map((t) => 20 + (320 * t) / offsets[4])
-  const lengths = gaps(offsets)
+  const lengths = intervals(offsets)
   return (
     <div className={s.diagram}>
       <p>
@@ -102,8 +102,8 @@ function BeatDiagram({ times, label }: { times: number[]; label: string }) {
         })}
         <path d="M20 160H340" stroke="#678492" />
         <line
-          x1={x[gap]}
-          x2={x[gap + 1]}
+          x1={x[interval]}
+          x2={x[interval + 1]}
           y1="160"
           y2="160"
           stroke={gold}
@@ -114,14 +114,18 @@ function BeatDiagram({ times, label }: { times: number[]; label: string }) {
             key={i}
             cx={at}
             cy="160"
-            r={i === gap || i === gap + 1 ? 6 : 4}
-            fill={i === gap || i === gap + 1 ? gold : mint}
+            r={i === interval || i === interval + 1 ? 6 : 4}
+            fill={i === interval || i === interval + 1 ? gold : mint}
           />
         ))}
         {lengths.map((v, i) => (
-          <g key={i} fill={i === gap ? gold : '#c2d3dc'} textAnchor="middle">
+          <g
+            key={i}
+            fill={i === interval ? gold : '#c2d3dc'}
+            textAnchor="middle"
+          >
             <text x={(x[i] + x[i + 1]) / 2} y="186">
-              Gap {i + 1}
+              Interval {i + 1}
             </text>
             <text x={(x[i] + x[i + 1]) / 2} y="205">
               {fixed(v)} ms
@@ -132,24 +136,27 @@ function BeatDiagram({ times, label }: { times: number[]; label: string }) {
       <small>{label} · Recorded timing at 1×</small>
       <p>
         Follow the dotted lines down to see when the pianist actually started
-        each note. The time from one dot to the next is a <b>gap</b>. We also
-        call it a <b>time interval</b>. If the pianist presses the second key
-        100 ms after pressing the first, the gap is 100 ms even if the first key
-        is still held down.
+        each note. Each pair of neighboring dots marks one interval. If the
+        pianist presses the second key 100 ms after pressing the first, the
+        interval is 100 ms even if the first key is still held down.
       </p>
       <div className={s.row} role="group" aria-label="Highlight an interval">
         {seq(4).map((i) => (
-          <button key={i} aria-pressed={gap === i} onClick={() => selectGap(i)}>
-            Gap {i + 1}
+          <button
+            key={i}
+            aria-pressed={interval === i}
+            onClick={() => selectInterval(i)}
+          >
+            Interval {i + 1}
           </button>
         ))}
       </div>
       <p aria-live="polite">
-        Note {gap + 2} starts <b>{fixed(lengths[gap])} ms</b> after note{' '}
-        {gap + 1}.{' '}
-        {gap === 3
-          ? 'This last gap ends on the first note of the next beat.'
-          : 'Select Gap 4 to see why we need the next beat.'}
+        Note {interval + 2} starts <b>{fixed(lengths[interval])} ms</b> after
+        note {interval + 1}.{' '}
+        {interval === 3
+          ? 'This last interval ends on the first note of the next beat.'
+          : 'Select Interval 4 to see why we need the next beat.'}
       </p>
       <p>
         That gives us <b>four intervals per beat</b>. We repeated this
@@ -174,7 +181,7 @@ function FromBeat({
   chooseBeat: (n: number) => void
 }) {
   const { times, start } = take.clips[part]
-  const four = seq(4).map((i) => gaps(times.slice(i * 4, i * 4 + 5)))
+  const four = seq(4).map((i) => intervals(times.slice(i * 4, i * 4 + 5)))
   const values = four[beat]
   const { m, ms, pct } = stats(values)
   const scores = four.map((g) => stats(g).ms)
@@ -183,7 +190,7 @@ function FromBeat({
   const other = total - subtotal
   return (
     <section id="calculation">
-      <h2>From four gaps to one result</h2>
+      <h2>How we calculate the typical deviation for each étude</h2>
       <p>
         How do we get from those dots to a number that describes a whole
         performance? Let’s follow recording <b>{take.id}</b>, the one currently
@@ -209,13 +216,13 @@ function FromBeat({
         </div>
         <p>
           Beat {start + beat} lasted <b>{two(m * 4)} ms</b>. If the pianist had
-          spaced the notes evenly, each gap would have lasted one quarter of
-          that time, or <b>{two(m)} ms</b>.
+          spaced the notes evenly, each interval would have lasted one quarter
+          of that time, or <b>{two(m)} ms</b>.
         </p>
         <table className={s.math}>
           <thead>
             <tr>
-              <th>Gap</th>
+              <th>Interval</th>
               <th>As played</th>
               <th>How far from equal?</th>
             </tr>
@@ -237,9 +244,9 @@ function FromBeat({
           </tbody>
         </table>
         <p>
-          Imagine one gap is 10 ms too long and another is 10 ms too short.
-          Adding +10 and −10 gives zero, even though both gaps changed. So we
-          count each difference as a positive distance. That’s what{' '}
+          Imagine one interval is 10 ms too long and another is 10 ms too short.
+          Adding +10 and −10 gives zero, even though both intervals changed. So
+          we count each difference as a positive distance. That’s what{' '}
           <b>absolute</b> means here.
         </p>
         <p>
@@ -255,8 +262,8 @@ function FromBeat({
         <p>
           The <b>mean absolute deviation</b> is the average distance from equal
           spacing. On this beat it’s <b>{two(ms)} ms</b>. To see how large that
-          is relative to one equal gap, divide by {two(m)} ms and multiply by
-          100. That gives <b>{two(pct)}%</b> unevenness.
+          is relative to one even interval, divide by {two(m)} ms and multiply
+          by 100. That gives <b>{two(pct)}%</b> unevenness.
         </p>
         <small>
           We round the numbers for display and calculate with the original
@@ -269,8 +276,8 @@ function FromBeat({
           Find beat {start + beat} in gold below. Its <b>{two(ms)} ms</b> is the
           mean absolute deviation we just calculated. We repeat that calculation
           for each of the other three beats, dividing each beat’s own duration
-          by four to find its equal gap. A longer bar means the notes were less
-          evenly spaced.
+          by four to find its even interval. A longer bar means the notes were
+          less evenly spaced.
         </p>
         <table className={s.beatTable}>
           <thead>
@@ -327,7 +334,7 @@ function FromBeat({
           {two(total)} ms ÷ {take.beats} ≈ <b>{two(take.ms)} ms</b>
         </div>
         <p>
-          So in {take.id}, a gap was, on average, <b>{two(take.ms)} ms</b>{' '}
+          So in {take.id}, an interval was, on average, <b>{two(take.ms)} ms</b>{' '}
           longer or shorter than equal spacing for its beat. We repeat the same
           steps with each beat’s percentage and get <b>{two(take.pct)}%</b>.
         </p>
@@ -351,7 +358,7 @@ function RecordingSummary({ initial }: { initial: string }) {
   const largest = ordered[n - 1]
   return (
     <figure>
-      <h3>3 · Find the middle recording</h3>
+      <h3>3 · Find the median deviation for the étude</h3>
       <p>
         Now each recording contributes one number, even if we could measure more
         beats in one than another. We sort the recordings from most even to
@@ -386,7 +393,7 @@ function RecordingSummary({ initial }: { initial: string }) {
       <small>
         {unit === 'ms'
           ? 'Average deviation in milliseconds'
-          : 'Average deviation as a percentage of each beat’s equal gap'}
+          : 'Average deviation as a percentage of each beat’s even interval'}
       </small>
       {ordered.map((t) => (
         <div className={s.measure} key={t.id}>
@@ -468,11 +475,11 @@ function Workshop() {
   const a = [duration + offset, duration - offset, duration, duration]
   return (
     <figure>
-      <h3>Move the second attack</h3>
+      <h3>How moving one note changes two intervals</h3>
       <p>
-        With even spacing, each gap lasts 100 ms. Move the slider to see how
-        starting the second note earlier or later changes the two gaps around
-        it.
+        With even spacing, each interval lasts 100 ms. Move the slider to see
+        how starting the second note earlier or later changes the two intervals
+        around it.
       </p>
       <Spacing values={a} />
       <label>
@@ -490,12 +497,12 @@ function Workshop() {
       </label>
       <p>
         {offset === 0 ? (
-          'All four gaps are equal, so the mean deviation is zero.'
+          'All four intervals are equal, so the mean deviation is zero.'
         ) : (
           <>
-            One gap is {Math.abs(offset)} ms longer and another is{' '}
+            One interval is {Math.abs(offset)} ms longer and another is{' '}
             {Math.abs(offset)} ms shorter. The last two stay the same. Across
-            all four gaps, the average difference is{' '}
+            all four intervals, the average difference is{' '}
             <b>{Math.abs(offset) / 2} ms</b>, or <b>{fixed(stats(a).pct)}%</b>{' '}
             of 100 ms.
           </>
@@ -566,8 +573,20 @@ export default function Chopin() {
           How even is <em>even?</em>
         </h1>
         <p className={s.lead}>
-          At twelve notes a second, Chopin can sound almost perfectly even. What
-          changes if we make the spacing exact?
+          Chopin’s fastest passages can sound perfectly even. How close do the
+          notes come to equal spacing when we measure them?
+        </p>
+        <p>
+          We studied 17 competition recordings of two Chopin études, Waterfall
+          and Torrent. We measured the <b>time interval</b> between the start of
+          one note and the start of the next. Here, “interval” means time,
+          rather than the difference in pitch between two notes.
+        </p>
+        <p>
+          A pianist can slow down and still play evenly. So we asked how evenly
+          each pianist divided each beat into four, allowing the tempo to change
+          from beat to beat. Try listening to a few seconds at half speed before
+          you look at the numbers.
         </p>
         <figure id="listen">
           <div className={s.row}>
@@ -775,7 +794,7 @@ export default function Chopin() {
                 </button>
               ))}
             </div>
-            <Spacing values={gaps(chosen)} />
+            <Spacing values={intervals(chosen)} />
             <button onClick={() => listen(true)}>
               {playing ? 'Stop playback' : 'Hear beat ' + (beat + 1) + ' alone'}
             </button>
@@ -791,7 +810,7 @@ export default function Chopin() {
           Switch performances to hear the same music played by another
           competitor. W and T are labels for recordings.
         </p>
-        <h2>01　Five starts, four spaces</h2>
+        <h2>01　How we measure four intervals in a beat</h2>
         <p>
           Tap your foot along with the music. Each tap marks a <b>beat</b>. In
           the passages we chose, four short notes fit between one tap and the
@@ -838,16 +857,15 @@ export default function Chopin() {
           </small>
         </figure>
         <p>
-          An <b>attack</b> is the moment a note starts. Here an <b>interval</b>{' '}
-          means the elapsed time between two attacks. We need the next tap to
-          measure the fourth interval. The key can stay down across that tap
-          without changing the gap.
+          An <b>attack</b> is the moment a note starts. The fourth interval runs
+          from the fourth attack to the first attack of the next beat. Holding a
+          key down longer doesn’t change when the next note starts.
         </p>
         <p>
-          Equal spacing in this example would give four gaps of 85 ms. The
+          Equal spacing in this example would give four intervals of 85 ms. The
           distances from 85 are 5, 10, 5 and 10 ms. Their average is{' '}
-          <b>7.5 ms</b>, or <b>8.8%</b> of the equal gap. We count distances in
-          either direction so early and late deviations can’t cancel.
+          <b>7.5 ms</b>, or <b>8.8%</b> of the even interval. We count distances
+          in either direction so early and late deviations can’t cancel.
         </p>
         <Workshop />
         <h2>02　What counts as even?</h2>
@@ -859,30 +877,33 @@ export default function Chopin() {
           trials at a prescribed speed. We can measure spacing directly.
         </p>
         <figure>
-          {['Fixed click', 'Late together', 'Unequal gaps', 'Slowing down'].map(
-            (label, i) => (
-              <div className={s.strip} key={label}>
-                <small>{label}</small>
-                <div>
-                  {seq(9).map((j) => (
-                    <i key={j} style={{ left: 10 * j + '%' }} />
-                  ))}
-                  {seq(9).map((j) => (
-                    <b
-                      key={j}
-                      style={{
-                        left:
-                          10 * j +
-                          [0, 4, j % 2 ? -3 : 0, Math.max(0, j - 4) * 3][i] +
-                          '%',
-                        background: j % 4 ? mint : gold,
-                      }}
-                    />
-                  ))}
-                </div>
+          {[
+            'Fixed click',
+            'Late together',
+            'Uneven intervals',
+            'Slowing down',
+          ].map((label, i) => (
+            <div className={s.strip} key={label}>
+              <small>{label}</small>
+              <div>
+                {seq(9).map((j) => (
+                  <i key={j} style={{ left: 10 * j + '%' }} />
+                ))}
+                {seq(9).map((j) => (
+                  <b
+                    key={j}
+                    style={{
+                      left:
+                        10 * j +
+                        [0, 4, j % 2 ? -3 : 0, Math.max(0, j - 4) * 3][i] +
+                        '%',
+                      background: j % 4 ? mint : gold,
+                    }}
+                  />
+                ))}
               </div>
-            ),
-          )}
+            </div>
+          ))}
           <p>
             In the last row the second beat is slower, yet each group of four is
             evenly divided. A single speed for the whole piece would count that
@@ -896,13 +917,13 @@ export default function Chopin() {
         </p>
         <p>
           We looked for beats where the score calls for four sixteenth notes in
-          a row. Those four notes give us only three gaps. To measure the fourth
-          gap, we also need to know when the first note of the next beat begins.
-          We included a beat only if we could find all five notes in the MIDI
-          recording in the order they appear in the score.
+          a row. Those four notes give us only three intervals. To measure the
+          fourth interval, we also need to know when the first note of the next
+          beat begins. We included a beat only if we could find all five notes
+          in the MIDI recording in the order they appear in the score.
         </p>
         <figure>
-          <h3>Where the numbers come from</h3>
+          <h3>Which beats we included</h3>
           <BeatDiagram
             times={original.slice(beat * 4, beat * 4 + 5)}
             label={id + ' · Beat ' + (clip.start + beat)}
@@ -921,9 +942,9 @@ export default function Chopin() {
             </div>
           ))}
           <p>
-            4,904 beats × 4 gaps = <b>19,616 intervals</b>. The dark ends show
-            unmatched beats. Missing or ambiguous notes may make a difficult
-            passage less likely to enter the sample.
+            4,904 beats × 4 intervals per beat = <b>19,616 intervals</b>. The
+            dark ends show unmatched beats. Missing or ambiguous notes may make
+            a difficult passage less likely to enter the sample.
           </p>
         </figure>
         <FromBeat
@@ -936,7 +957,7 @@ export default function Chopin() {
           }}
         />
         <RecordingSummary key={id[0]} initial={id} />
-        <h2>03　About thirteen milliseconds</h2>
+        <h2>03　How far from even spacing were the performances?</h2>
         <div className={s.pair}>
           {['Waterfall', 'Torrent'].map((title, i) => (
             <div key={title}>
@@ -949,36 +970,36 @@ export default function Chopin() {
           ))}
         </div>
         <p>
-          Both pieces gave nearly the same answer. Both also had a typical gap
-          close to 89 ms. These are medians of performance averages. Individual
-          beats vary considerably. In a typical recording, roughly one beat in
-          ten reached about 24% deviation or more.
+          Both pieces gave nearly the same answer. Both also had a typical
+          interval close to 89 ms. These are medians of performance averages.
+          Individual beats vary considerably. In a typical recording, roughly
+          one beat in ten reached about 24% deviation or more.
         </p>
         <section id="timing-rules" className={s.rules}>
-          <h3>How much does our choice of rule matter?</h3>
+          <h3>How does the way we account for tempo affect the results?</h3>
           <p>
             Imagine a pianist plays four evenly spaced sixteenth notes, then
             slows down for the next beat. Should that change of tempo count as
-            uneven playing? It depends on how we decide what an evenly spaced
-            gap would be.
+            uneven playing? It depends on how we decide how long each interval
+            should last.
           </p>
           <p>
             <strong>Our original rule gives each beat its own pace.</strong> We
             measure the time from the start of one beat to the start of the next
             and divide by four. That gives us the length of one perfectly even
-            gap for this beat. We repeat the calculation for every beat.
+            interval for this beat. We repeat the calculation for every beat.
           </p>
           <figure>
-            <small>Two imaginary beats · four gaps each</small>
+            <small>Two imaginary beats · four intervals each</small>
             <div className={s.gaps}>
-              {[80, 100].map((gap, i) => (
-                <div key={gap} style={{ flex: gap }}>
+              {[80, 100].map((interval, i) => (
+                <div key={interval} style={{ flex: interval }}>
                   <b>
-                    Beat {i + 1} · {gap * 4} ms
+                    Beat {i + 1} · {interval * 4} ms
                   </b>
                   <div>
                     {[1, 2, 3, 4].map((n) => (
-                      <span key={n}>{gap}</span>
+                      <span key={n}>{interval}</span>
                     ))}
                   </div>
                 </div>
@@ -990,28 +1011,28 @@ export default function Chopin() {
             </p>
             <p>
               <strong>One pace per beat.</strong> In beat 1, we expect 320 ÷ 4 =
-              80 ms per gap. In beat 2, we expect 400 ÷ 4 = 100 ms. Every gap
-              matches its own beat exactly, so both beats score{' '}
+              80 ms per interval. In beat 2, we expect 400 ÷ 4 = 100 ms. Every
+              interval matches its own beat exactly, so both beats score{' '}
               <strong>0% deviation</strong>.
             </p>
             <p>
               <strong>One pace for both beats.</strong> Now divide the full 720
-              ms by eight gaps. We expect 90 ms each. The first four gaps are 10
-              ms shorter and the last four are 10 ms longer. Both count as a
-              difference of 10 ms. That gives us 10 ÷ 90 × 100 ≈{' '}
+              ms by eight intervals. We expect 90 ms each. The first four
+              intervals are 10 ms shorter and the last four are 10 ms longer.
+              Both count as a difference of 10 ms. That gives us 10 ÷ 90 × 100 ≈{' '}
               <strong>11.1% deviation</strong>.
             </p>
           </figure>
           <p>
-            We measured the same eight gaps twice. The second rule counts the
-            slowdown itself. We chose the first rule because we wanted to hear
-            how evenly the pianist divides each beat, even when the music
+            We measured the same eight intervals twice. The second rule counts
+            the slowdown itself. We chose the first rule because we wanted to
+            hear how evenly the pianist divides each beat, even when the music
             changes pace.
           </p>
           {[
             [
               'What if we use one pace for the whole recording?',
-              'For each recording, we average all the gaps we could measure and compare every gap with that one length. A slow phrase and a fast phrase now have to match the same pace.',
+              'For each recording, we average all the intervals we could measure and compare every interval with that one length. A slow phrase and a fast phrase now have to match the same pace.',
               'Each beat separately',
               '14.48%',
               '14.40%',
@@ -1022,7 +1043,7 @@ export default function Chopin() {
             ],
             [
               'What if we reset the pace every four beats?',
-              'We keep only complete groups of four beats. First we score each beat separately. Then we give all 16 gaps in each group the same target, their average length.',
+              'We keep only complete groups of four beats. First we score each beat separately. Then we give all 16 intervals in each group the same target, their average length.',
               'Each beat separately',
               '14.31%',
               '13.82%',
@@ -1033,11 +1054,11 @@ export default function Chopin() {
             ],
             [
               'What if the pianist slows down during a beat?',
-              'We use the lengths of the previous and following beats to estimate how quickly the pace is changing. If the pianist is slowing down, we expect each successive gap to be a little longer. We keep the total length of the beat the same.',
-              'Four equal gaps',
+              'We use the lengths of the previous and following beats to estimate how quickly the pace is changing. If the pianist is slowing down, we expect each successive interval to be a little longer. We keep the total length of the beat the same.',
+              'Four even intervals',
               '14.34%',
               '14.40%',
-              'Gradually changing gaps',
+              'Gradually changing intervals',
               '14.21%',
               '14.22%',
               'Both rows include only beats with enough information on either side. Allowing for gradual changes shifts each median by less than 0.2 percentage points. We still cannot tell which changes the pianist intended.',
@@ -1095,16 +1116,16 @@ export default function Chopin() {
             plays more evenly than the other.
           </p>
         </section>
-        <h2 id="tempo">04　Does speed cost control?</h2>
+        <h2 id="tempo">04　Were faster performances less even?</h2>
         <p>
           Tempo describes how fast the beat moves. At 180 beats per minute
-          (BPM), one beat lasts a third of a second. Divide by four and each gap
-          gets just 83 ms. A 10 ms difference takes up 12% of that gap, but only
-          1% of a one-second gap.
+          (BPM), one beat lasts a third of a second. Divide by four and each
+          interval gets just 83 ms. A 10 ms difference takes up 12% of that
+          interval, but only 1% of a one-second interval.
         </p>
         <figure>
           <div className={s.row}>
-            <h3>One mark per performance</h3>
+            <h3>Tempo and average deviation for each recording</h3>
             <button aria-pressed={unit === 'pct'} onClick={() => metric('pct')}>
               %
             </button>
@@ -1166,43 +1187,50 @@ export default function Chopin() {
           </div>
         </figure>
         <p>
-          Look at the dots near 162 BPM. The pianists played at almost the
-          same speed, yet some spaced their notes much more evenly than others.
+          Look at the dots near 162 BPM. The pianists played at almost the same
+          speed, yet some spaced their notes much more evenly than others.
         </p>
         <p>
-          <strong>Across these 17 recordings, we found no clear evidence that
-          faster performances were less even.</strong> When we compared the
-          same passages across recordings, pianists tended to play them more
-          evenly at faster tempos in Waterfall. In Torrent, we saw no clear
-          pattern.
+          <strong>
+            Across these 17 recordings, we found no clear evidence that faster
+            performances were less even.
+          </strong>{' '}
+          When we compared the same passages across recordings, pianists tended
+          to play them more evenly at faster tempos in Waterfall. In Torrent, we
+          saw no clear pattern.
         </p>
         <p>
-          With only eight recordings of Waterfall and nine of Torrent, we
-          can’t say what would happen if the same pianist played the same
-          passage faster.
+          With only eight recordings of Waterfall and nine of Torrent, we can’t
+          say what would happen if the same pianist played the same passage
+          faster.
         </p>
-        <h2 id="gap-patterns">05　Which gaps tend to stretch?</h2>
+        <h2 id="gap-patterns">
+          05　Which intervals tended to be longer or shorter?
+        </h2>
         <p>
-          Count one beat aloud as “one, e, and, a,” then say “two” to start
-          the next beat. Listen for the last two gaps. How quickly do you
-          get from “and” to “a”? How long do you wait before “two”?
-        </p>
-        <p>
-          <strong>In all 17 recordings, the third gap (“and” to “a”) was
-          shorter on average than an evenly spaced gap. In 16 of the 17, the
-          fourth gap (“a” to “two”) was longer.</strong> That pattern can
-          come and go within a performance.
+          Count one beat aloud as “one, e, and, a,” then say “two” to start the
+          next beat. Listen for the last two intervals. How quickly do you get
+          from “and” to “a”? How long do you wait before “two”?
         </p>
         <p>
-          Earlier we counted a gap 10% shorter and a gap 10% longer as
-          equally uneven. Now we keep the direction. If an even gap would
-          last 100 ms, a 90 ms gap scores −10% and a 110 ms gap scores +10%.
+          <strong>
+            In all 17 recordings, the third interval (“and” to “a”) was shorter
+            on average than a quarter of the beat. In 16 of the 17, the fourth
+            interval (“a” to “two”) was longer.
+          </strong>{' '}
+          That pattern can come and go within a performance.
         </p>
         <p>
-          To draw the third bar, we compare each third gap with a quarter of
-          its own beat. We average those percentages within each recording,
+          Earlier we counted an interval 10% shorter and an interval 10% longer
+          as equally uneven. Now we keep the direction. If an even interval
+          would last 100 ms, a 90 ms interval scores −10% and a 110 ms interval
+          scores +10%.
+        </p>
+        <p>
+          To draw the third bar, we compare each third interval with a quarter
+          of its own beat. We average those percentages within each recording,
           then average the recordings for each étude. We do the same for
-          gaps 1, 2 and 4. Each recording counts equally.
+          intervals 1, 2 and 4. Each recording counts equally.
         </p>
         <figure>
           <h3>Average difference from even spacing</h3>
@@ -1212,10 +1240,16 @@ export default function Chopin() {
             [-2.9, 0.5, -5.6, 8.1],
           ].map((pattern, i) => (
             <div key={i}>
-              <small>{i ? 'Torrent · 9 recordings' : 'Waterfall · 8 recordings'}</small>
+              <small>
+                {i ? 'Torrent · 9 recordings' : 'Waterfall · 8 recordings'}
+              </small>
               <div className={s.gapNames}>
                 {['one → e', 'e → and', 'and → a', 'a → two'].map((pair, j) => (
-                  <div key={pair}>Gap {j + 1}<br />{pair}</div>
+                  <div key={pair}>
+                    Interval {j + 1}
+                    <br />
+                    {pair}
+                  </div>
                 ))}
               </div>
               <div className={s.shape}>
@@ -1242,29 +1276,31 @@ export default function Chopin() {
             </div>
           ))}
           <p>
-            In Waterfall, gap 3 averaged 7.6% shorter and gap 4 averaged
-            7.8% longer. In Torrent, gap 3 averaged 5.6% shorter and gap 4
-            averaged 8.1% longer.
+            In Waterfall, interval 3 averaged 7.6% shorter and interval 4
+            averaged 7.8% longer. In Torrent, interval 3 averaged 5.6% shorter
+            and interval 4 averaged 8.1% longer.
           </p>
         </figure>
         <p>
-          Does a shorter third gap mean the pianist rushed? Possibly, but the
-          timing alone can’t tell us for sure.
+          Does a shorter third interval mean the pianist rushed? Possibly, but
+          the timing alone can’t tell us for sure.
         </p>
-        <h3>Do pianists stretch the same gaps in the same passages?</h3>
+        <h3>Do pianists stretch the same intervals in the same passages?</h3>
         <p>
-          Imagine trying to guess whether the third gap in a particular
-          beat of Waterfall was short or long in one recording. Would it
-          help to know how the other pianists played that exact beat?
+          Imagine trying to guess whether the third interval in a particular
+          beat of Waterfall was short or long in one recording. Would it help to
+          know how the other pianists played that exact beat?
         </p>
         <p>
           We took turns setting one recording aside. We used the middle
-          percentage from the other recordings to predict “shorter” or
-          “longer” for each gap. Then we tried again with the passages
-          shuffled, still comparing third gaps with third gaps, for example.
+          percentage from the other recordings to predict “shorter” or “longer”
+          for each interval. Then we tried again with the passages shuffled,
+          still comparing third intervals with third intervals, for example.
         </p>
         <figure>
-          <h3>How often did we guess correctly?</h3>
+          <h3>
+            How often did we predict a longer or shorter interval correctly?
+          </h3>
           {['Waterfall', 'Torrent'].map((name, i) => (
             <div key={i}>
               <p>{name}</p>
@@ -1287,33 +1323,46 @@ export default function Chopin() {
           ))}
           <p>
             Each bar shows the median share of correct guesses across
-            recordings. We used beats we could measure in every recording
-            of the piece and skipped guesses or gaps within 0.5% of even.
+            recordings. We used beats we could measure in every recording of the
+            piece and skipped guesses or intervals within 0.5% of even.
           </p>
         </figure>
         <p>
           In both études, knowing how other pianists played the same passage
-          helped us predict whether a particular gap would be longer or shorter
-          than even spacing. In Waterfall, we got about 71 out of 100 guesses
-          right, compared with 63 when we shuffled the passages.
+          helped us predict whether a particular interval would be longer or
+          shorter than even spacing. In Waterfall, we got about 71 out of 100
+          guesses right, compared with 63 when we shuffled the passages.
         </p>
         <p>
-          Why do these patterns repeat? Pianists might emphasize the same
-          notes, use similar fingerings, or struggle in the same places.
-          The recordings alone can’t tell us for sure.
+          Why do these patterns repeat? Pianists might emphasize the same notes,
+          use similar fingerings, or struggle in the same places. The recordings
+          alone can’t tell us for sure.
         </p>
-        <h2>06　Try it at the piano</h2>
+        <h2 id="conclusion">06　What did we learn about evenness?</h2>
+        <p>
+          In both études, the typical recording had a{' '}
+          <strong>mean absolute deviation of about 13 milliseconds</strong>. In
+          other words, the intervals were about 13 ms longer or shorter than
+          perfectly even spacing, on average. That’s roughly 14% of an interval
+          at the speeds we measured.
+        </p>
+        <p>
+          Faster performances weren’t consistently less even. What did repeat
+          was the timing just before the next beat. On average, the third
+          interval was shorter than even spacing in all 17 recordings, and the
+          fourth was longer in 16.
+        </p>
+        <p>
+          These figures give us a reference for these two études. They can’t
+          tell us how much variation was intentional or how closely you should
+          follow a metronome.
+        </p>
+        <h3>How to check your own playing</h3>
         <p>
           Pick a short run and play it three times at a comfortable tempo.
-          Listen slowly. Does the same gap stretch each time? Now raise the
+          Listen slowly. Does the same interval stretch each time? Now raise the
           tempo a little and repeat. A pattern you can change on purpose tells
           you something a single score can’t.
-        </p>
-        <p>
-          <b>Thirteen milliseconds describes these performances.</b> It’s
-          neither a pass mark nor a tolerance for landing on a metronome click.
-          Keep both units in view, and compare yourself playing the same music
-          at the same speed.
         </p>
         <a href="/pianolab">Open PianoLab ↗</a>
         <details>
@@ -1324,8 +1373,8 @@ export default function Chopin() {
             pitches and penalized implausible spacing. Each position uses the
             median time of matching pitches within 34 ms of its anchor. Chords
             count as one start. We excluded off-grid figures, missing matches
-            and nonpositive gaps. The 20 and 48 ms windows yielded 14.45–14.48%
-            and 13.55–14.70% respectively for the two pieces.
+            and nonpositive intervals. The 20 and 48 ms windows yielded
+            14.45–14.48% and 13.55–14.70% respectively for the two pieces.
           </p>
           <p>
             The prediction uses the other takes’ median signed relative

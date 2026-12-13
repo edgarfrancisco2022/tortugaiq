@@ -16,7 +16,7 @@ export const essays: Essay[] = [
     title: 'How even is even?',
     date: '2026-12-13',
     description:
-      'Play 17 Chopin performances in slow motion and discover why the spaces between notes follow a pattern.',
+      'How evenly do pianists play Chopin’s fast sixteenth notes? Listen in slow motion and compare the timing in 17 competition recordings.',
     Component: Chopin,
   },
 ]
