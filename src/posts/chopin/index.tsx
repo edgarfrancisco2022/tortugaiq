@@ -316,8 +316,10 @@ export default function Chopin() {
           )}
           <p>
             {follow
-              ? 'The bold lines follow the pianist’s beat starts. Longer beats take up more space.'
-              : 'Each excerpt gets its own grid. We divide the time the pianist took to play these four beats into four equal spaces. Gold notes can fall on either side of the lines.'}
+              ? 'The bold lines follow the pianist’s beat, so slower beats take up more space. Gold bars mark the notes that begin each beat.'
+              : 'Each excerpt gets its own grid. The bold lines divide the four beats into four equal spans of time. Gold bars mark the notes written on the beat, so you can see where the pianist played them slightly before or after each line.'}{' '}
+            The higher a bar sits, the higher the pitch. Its length shows how
+            long the pianist held the key.
           </p>
           <details>
             <summary>Why are the tempos different?</summary>
@@ -335,10 +337,6 @@ export default function Chopin() {
               the same in both views.
             </p>
           </details>
-          <p>
-            Gold bars mark notes on the beat. Higher bars mean higher pitches.
-            Width shows key duration.
-          </p>
           <details onToggle={(e) => expand(e.currentTarget.open)}>
             <summary>Inspect the four beats</summary>
             <p>Recorded beat lengths in order</p>
