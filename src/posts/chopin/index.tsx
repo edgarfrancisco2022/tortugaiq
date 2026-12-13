@@ -368,9 +368,21 @@ export default function Chopin() {
               {playing ? 'Stop playback' : 'Hear beat ' + (beat + 1) + ' alone'}
             </button>
             <p>
-              Each width shows the time to the next attack in ms. Equal gaps
-              moves the starts within each beat, preserving small offsets inside
-              chords, key lengths and velocities. Both versions use a sampled
+              Each bar shows how much time passes before the next note or
+              chord begins. A wider bar means a longer wait.
+            </p>
+            <p>
+              “Equal gaps” keeps the beginning and end of each beat where the
+              pianist played them. Imagine a beat lasting 400 milliseconds.
+              The first note stays in place, and the next three start 100, 200
+              and 300 milliseconds after it. If the pianist slows down on the
+              next beat, the four gaps get longer together.
+            </p>
+            <p>
+              When a chord moves, all its notes move together. If the pianist
+              struck the top note slightly before the others, you’ll still hear
+              it first. We also keep how long the pianist held each key and how
+              hard they struck it. Both versions use a sampled
               piano and omit the sustain pedal.
             </p>
           </details>
