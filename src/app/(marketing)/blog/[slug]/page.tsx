@@ -7,19 +7,28 @@ export async function generateStaticParams() {
   return getAllPosts().map((post) => ({ slug: post.slug }))
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
   const { slug } = await params
   const post = getPost(slug)
   if (!post) return {}
-  return { title: `${post.title} — TortugaIQ` }
+  return { title: `${post.title} — TortugaIQ`, description: post.description }
 }
 
-export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PostPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
   const { slug } = await params
   const post = getPost(slug)
 
   if (!post) notFound()
 
+  if (post.Component) return <post.Component />
   return (
     <main className="max-w-3xl mx-auto px-6 py-16 flex-1 w-full">
       <Link
@@ -32,10 +41,15 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
       <article>
         <header className="mb-10">
-          <time dateTime={post.date} className="text-sm text-gray-400 block mb-3">
+          <time
+            dateTime={post.date}
+            className="text-sm text-gray-400 block mb-3"
+          >
             {formatPostDate(post.date)}
           </time>
-          <h1 className="text-3xl font-bold text-gray-900 leading-tight">{post.title}</h1>
+          <h1 className="text-3xl font-bold text-gray-900 leading-tight">
+            {post.title}
+          </h1>
         </header>
 
         <BlogMarkdown content={post.content} />

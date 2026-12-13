@@ -1,17 +1,29 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next'
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=()',
+  },
   // Disable legacy XSS filter — CSP is the correct mitigation for modern browsers
   { key: 'X-XSS-Protection', value: '0' },
 ]
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: '/chopin-timing.html',
+        destination: '/blog/how-even-is-chopin',
+        permanent: false,
+      },
+    ]
+  },
   async rewrites() {
-    return [{ source: "/pianolab", destination: "/pianolab.html" }]
+    return [{ source: '/pianolab', destination: '/pianolab.html' }]
   },
   serverExternalPackages: ['nodemailer'],
   experimental: {
@@ -27,6 +39,6 @@ const nextConfig: NextConfig = {
       },
     ]
   },
-};
+}
 
-export default nextConfig;
+export default nextConfig
