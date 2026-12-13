@@ -322,7 +322,7 @@ export default function Chopin() {
             long the pianist held the key.
           </p>
           <details>
-            <summary>Why are the tempos different?</summary>
+            <summary>Why are {speed === 1 ? 'two' : 'three'} different tempos displayed?</summary>
             <p>
               BPM means beats per minute. At 1×, {id} averaged {fixed(take.bpm)}{' '}
               BPM across the {take.beats} beats we measured throughout the
