@@ -1298,8 +1298,10 @@ export default function Chopin() {
           </p>
         </figure>
         <p>
-          So do pianists tend to rush the third interval? Possibly, but
-          the timing alone can’t tell us for sure.
+          So do pianists tend to rush the third interval? Possibly. The timing
+          alone can’t tell us whether the shorter interval was intentional.
+          And with just 17 recordings of two Chopin études, we can’t say how
+          common this pattern is among pianists in general.
         </p>
         <h3>Do the same timing patterns recur in the same passages?</h3>
         <p>
