@@ -615,6 +615,37 @@
       value="0"
     />
   </section>
+  <dialog id="calibration" aria-labelledby="calTitle">
+    <div>
+      <strong id="calTitle">Calibrate recording</strong><i></i
+      ><button id="calClose">Close</button>
+    </div>
+    <p>
+      Listen to two clicks, then play one key in time with each click. Use the
+      same keyboard and headphones or speakers you’ll record with.
+    </p>
+    <p>
+      Tap along by ear at 60 BPM. Aim to play with the click, without waiting to
+      react to it.
+    </p>
+    <progress
+      id="calProgress"
+      max="8"
+      value="0"
+      style="width: 100%; accent-color: var(--mint)"
+    ></progress>
+    <p id="calStatus" role="status"></p>
+    <small
+      >The estimate includes your own timing. It shifts all notes and pedals
+      equally for new metronome takes in this tab. Recalibrate after switching
+      audio devices. Wired audio is usually more consistent.</small
+    >
+    <div>
+      <button id="calReset">Use automatic</button><i></i
+      ><button id="calStart">Start test</button
+      ><button id="calApply" hidden>Apply</button>
+    </div>
+  </dialog>
   <dialog id="settings" aria-label="Metronome">
     <div>
       <strong>Metronome</strong><i></i><button id="listen">▶︎ Listen</button>
@@ -689,6 +720,10 @@
           <option>Alarm</option>
         </select></label
       ><i></i><label>Volume<input type="range" id="vol" value="50" /></label>
+    </div>
+    <div>
+      <button id="calOpen">Calibrate timing</button
+      ><small id="calLabel">Automatic</small>
     </div>
     <small>Recorded takes keep their original tempo and meter.</small>
     <details>
@@ -971,6 +1006,10 @@
       load(keep ? x : selectedTake);
     }
     function receive({ data, timeStamp }) {
+      if (testRun && (data[0] & 240) === 144 && data[2]) {
+        captureTap(timeStamp);
+        return;
+      }
       let [s, k, v] = data,
         type = s & 240;
       if (
@@ -1055,6 +1094,7 @@
       const old = input;
       input = null;
       old.onmidimessage = null;
+      resetTiming();
       if (busy()) finish();
       old.close?.()?.catch(() => {});
     }
@@ -1221,6 +1261,138 @@
     function unit() {
       return 240000 / (take.bpm * +take.meter.split("/")[1]);
     }
+    // Web MIDI timestamps use performance time. Web Audio schedules on
+    // the rendering clock, which can run far ahead of audible Bluetooth output.
+    let audioStart,
+      manualDelay = null,
+      testRun,
+      proposedDelay;
+    const median = (values) => {
+      const a = [...values].sort((x, y) => x - y);
+      return (
+        (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2
+      );
+    };
+    const clockSamples = [];
+    function outputDelay() {
+      const stamp = ctx.getOutputTimestamp?.();
+      const age = now() - stamp?.performanceTime;
+      const delay = (ctx.currentTime - stamp?.contextTime) * 1000 - age;
+      if (
+        stamp?.contextTime > 0 &&
+        stamp.performanceTime > 0 &&
+        age >= -1000 &&
+        age < 500 &&
+        delay >= 0 &&
+        delay <= 1500
+      )
+        return delay;
+      return clamp(
+        ((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000,
+        0,
+        1500,
+      );
+    }
+    function renderTime(at) {
+      return now() + (at - ctx.currentTime) * 1000;
+    }
+    function timingLabel() {
+      $("calLabel").textContent =
+        manualDelay === null
+          ? "Automatic"
+          : "Calibrated · " + manualDelay + " ms";
+    }
+    function endTest(text) {
+      if (testRun) {
+        clearInterval(testRun.timer);
+        testRun = null;
+        silence();
+      }
+      $("calStatus").textContent = text;
+      $("calStart").textContent = "Start test";
+      $("calApply").hidden = true;
+      proposedDelay = null;
+    }
+    function resetTiming() {
+      manualDelay = null;
+      timingLabel();
+      if ($("calibration").open) {
+        endTest("Automatic timing restored.");
+        $("calProgress").value = 0;
+      }
+    }
+    navigator.mediaDevices?.addEventListener?.("devicechange", resetTiming);
+    $("calOpen").onclick = () => {
+      stopPreview();
+      audio();
+      $("calProgress").value = 0;
+      endTest($("calLabel").textContent + " · 8 taps after the count-in");
+      $("calibration").showModal();
+    };
+    $("calClose").onclick = () => $("calibration").close();
+    $("calibration").onclose = () => endTest("");
+    $("calReset").onclick = resetTiming;
+    $("calApply").onclick = () => {
+      if (proposedDelay === null) return;
+      manualDelay = proposedDelay;
+      timingLabel();
+      $("calibration").close();
+    };
+    $("calStart").onclick = async () => {
+      if (testRun) return endTest("Test stopped.");
+      endTest("Preparing…");
+      $("calProgress").value = 0;
+      if (!+$("vol").value)
+        return endTest("Turn up the metronome volume first.");
+      audio();
+      if (!input) await connect();
+      if (!$("calibration").open || testRun) return;
+      if (!input) return endTest("Connect a MIDI keyboard to start.");
+      const run = (testRun = {
+        first: ctx.currentTime + 0.15,
+        tick: 0,
+        last: 1,
+        taps: [],
+      });
+      $("calStart").textContent = "Stop test";
+      $("calStatus").textContent = "Listen for two clicks, then play along.";
+      run.timer = setInterval(() => {
+        const elapsed = ctx.currentTime - run.first;
+        if (elapsed > 16) return endTest("Too few steady taps. Try again.");
+        if (elapsed + 0.1 >= run.tick) {
+          if (elapsed > run.tick)
+            return endTest("Click interrupted. Try again.");
+          clickSound(run.tick < 2, false, run.first + run.tick++);
+        }
+      }, 12);
+    };
+    function captureTap(stamp) {
+      const run = testRun;
+      const elapsed = stamp - renderTime(run.first);
+      const tick = Math.round((elapsed - outputDelay()) / 1000);
+      if (tick <= run.last || tick >= run.tick) return;
+      run.last = tick;
+      run.taps.push(elapsed - tick * 1000);
+      $("calProgress").value = run.taps.length;
+      $("calStatus").textContent = run.taps.length + " of 8 taps";
+      if (run.taps.length < 8) return;
+      const estimate = Math.round(median(run.taps));
+      const steady = run.taps.filter((t) => Math.abs(t - estimate) <= 40);
+      if (steady.length < 6 || estimate < -120 || estimate > 1500)
+        return endTest(
+          "Timing varied too much. Try again with a steady pulse.",
+        );
+      const auto = Math.round(outputDelay());
+      endTest(
+        "Tap estimate " +
+          estimate +
+          " ms · Automatic " +
+          auto +
+          " ms. Applying replaces the automatic estimate for recording.",
+      );
+      proposedDelay = estimate;
+      $("calApply").hidden = false;
+    }
     function record() {
       if (busy()) return finish();
       if (!supported) return;
@@ -1249,7 +1421,13 @@
         ...rhythmConfig(),
       };
       beat = -parseInt(take.meter) * take.sub * +$("count").value;
-      start = now() + 100 - (beat * unit()) / take.sub;
+      audioStart = ctx.currentTime + 0.1 - (beat * unit()) / take.sub / 1000;
+      start = renderTime(audioStart);
+      clockSamples.length = 0;
+      if (click) {
+        take.delayMs = manualDelay ?? outputDelay();
+        start += take.delayMs;
+      }
       mode = click ? "record" : "armed";
       pos = A = B = 0;
       dirty = true;
@@ -1387,7 +1565,7 @@
         midiTimers.add(timer);
         return;
       }
-      const t = ctx.currentTime + Math.max(0, at - now()) / 1000;
+      const t = Math.max(ctx.currentTime, audioStart + (at - start) / 1000);
       const on = (s & 240) === 176 ? null : (s & 240) === 144 && v > 0;
       pianoEvent(s & 15, k, v, on, t);
     }
@@ -1413,7 +1591,10 @@
       mode = "play";
       rate = playbackSpeed;
       origin = pos;
-      start = now() + 35;
+      audioStart = ctx.currentTime + 0.035;
+      start =
+        renderTime(audioStart) +
+        (output && !$("metro").checked ? 0 : outputDelay());
       index = 0;
       beat = Math.ceil((pos * take.sub) / unit());
       let held = new Map();
@@ -1506,14 +1687,32 @@
     $("out").onchange = $("loop").onchange = () => jump(pos);
     setInterval(() => {
       if (mode !== "record" && mode !== "play") return;
+      // Let the audio device warm up during the count-in. Freeze the mapping
+      // before the first possible note so every MIDI event gets one offset.
+      if (
+        mode === "record" &&
+        take.click &&
+        manualDelay === null &&
+        !take.events.length &&
+        start - now() > 250 &&
+        ctx.state === "running"
+      ) {
+        const delay = outputDelay();
+        clockSamples.push(renderTime(audioStart) + delay);
+        if (clockSamples.length > 15) clockSamples.shift();
+        if (clockSamples.length >= 5) {
+          start = median(clockSamples);
+          take.delayMs = start - renderTime(audioStart);
+        }
+      }
       let playing = mode === "play",
         t = (now() - start) * rate + (playing ? origin : 0),
         limit = playing ? end() : Infinity;
-      pos = clamp(t, 0, limit);
+      pos = clamp(t, playing ? origin : 0, limit);
       if (!playing) {
         take.len = pos;
         message(
-          t < 0
+          t < 0 && +$("count").value
             ? "Count-in · " +
                 Math.min(
                   parseInt(take.meter) * +$("count").value,
@@ -1528,15 +1727,16 @@
         if ($("loop").checked) play();
         return;
       }
-      let until = Math.min(limit, t + 85 * rate),
-        step = unit() / take.sub;
-      while (beat * step < until) {
-        if ($("metro").checked && beat * step >= t - 15) {
-          let stamp = ctx.getOutputTimestamp(),
-            delay = (beat * step - t) / rate / 1000;
-          let when = stamp.performanceTime
-            ? stamp.contextTime + (now() - stamp.performanceTime) / 1000 + delay
-            : ctx.currentTime + delay;
+      // Schedule ahead of rendering, even when the audible beat is still
+      // hundreds of milliseconds away. Keep the same epoch for every click.
+      const rendered =
+        (ctx.currentTime - audioStart) * 1000 * rate + (playing ? origin : 0);
+      const horizon = Math.min(limit, rendered + 85 * rate);
+      const step = unit() / take.sub;
+      while ($("metro").checked && beat * step < horizon) {
+        if (beat * step >= rendered - 15 * rate) {
+          const when =
+            audioStart + (beat * step - (playing ? origin : 0)) / (rate * 1000);
           pulse(
             take,
             beat,
@@ -1546,6 +1746,7 @@
         }
         beat++;
       }
+      const until = output ? Math.min(limit, t + 85 * rate) : horizon;
       if (playing)
         while (index < take.events.length && take.events[index][0] < until) {
           let e = take.events[index++];
@@ -2206,7 +2407,8 @@
           config = saved;
       } catch {}
       restoreRhythm(config);
-      for (const id of ["bpm", "meter", "pattern", "sub"]) $(id).value = config[id];
+      for (const id of ["bpm", "meter", "pattern", "sub"])
+        $(id).value = config[id];
       $("metro").checked = !!config.click;
       $("count").value = config.count ?? "1";
       $("vol").value = config.volume ?? "50";
