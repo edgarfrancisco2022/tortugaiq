@@ -577,8 +577,9 @@ export default function Chopin() {
           But how even is it when we measure the time between notes?
         </p>
         <p>
-          We studied 17 competition recordings of two Chopin études, Waterfall
-          and Torrent. We measured the <b>time interval</b> between the start of
+          We studied 17 competition recordings of two Chopin études,
+          Op. 10 No. 1 (“Waterfall”) and Op. 10 No. 4 (“Torrent”).
+          We measured the <b>time interval</b> between the start of
           one note and the start of the next. Here, “interval” means time,
           rather than the difference in pitch between two notes.
         </p>
