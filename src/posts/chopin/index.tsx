@@ -477,9 +477,14 @@ export default function Chopin() {
         <p>
           We let each beat set its own pace. We matched written pitches to key
           presses throughout eight performances of Chopin’s Op. 10 No. 1 and
-          nine of No. 4 from the International Piano-e-Competition. We kept
-          beats with five ordered, matched starts and four written
-          sixteenth-note gaps.
+          nine of No. 4 from the International Piano-e-Competition.
+        </p>
+        <p>
+          We looked for beats where the score calls for four sixteenth notes
+          in a row. Those four notes give us only three gaps. To measure the
+          fourth gap, we also need to know when the first note of the next
+          beat begins. We included a beat only if we could find all five
+          notes in the MIDI recording in the order they appear in the score.
         </p>
         <figure>
           <h3>Where the numbers come from</h3>
