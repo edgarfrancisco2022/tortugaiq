@@ -1235,29 +1235,21 @@ export default function Chopin() {
           05　Which intervals tended to be longer or shorter?
         </h2>
         <p>
-          Count one beat aloud as “one, e, and, a,” then say “two” to start the
-          next beat. Listen for the last two intervals. How quickly do you get
-          from “and” to “a”? How long do you wait before “two”?
+          <strong>In all 17 recordings, the third interval was shorter on
+          average than a quarter of the beat. In 16 of those recordings,
+          the fourth interval was longer on average.</strong> Individual
+          beats varied, but the same pattern emerged in both études.
         </p>
         <p>
-          <strong>
-            In all 17 recordings, the third interval (“and” to “a”) was shorter
-            on average than a quarter of the beat. In 16 of the 17, the fourth
-            interval (“a” to “two”) was longer.
-          </strong>{' '}
-          That pattern can come and go within a performance.
+          So far we’ve measured how far the intervals stray from even spacing.
+          To see which ones tend to stretch or shrink, we now keep the sign
+          of each difference. A shorter interval gets a negative percentage
+          and a longer one gets a positive percentage.
         </p>
         <p>
-          Earlier we counted an interval 10% shorter and an interval 10% longer
-          as equally uneven. Now we keep the direction. If an even interval
-          would last 100 ms, a 90 ms interval scores −10% and a 110 ms interval
-          scores +10%.
-        </p>
-        <p>
-          To draw the third bar, we compare each third interval with a quarter
-          of its own beat. We average those percentages within each recording,
-          then average the recordings for each étude. We do the same for
-          intervals 1, 2 and 4. Each recording counts equally.
+          We average these percentages separately for each of the four
+          positions in the beat. We do this first within each recording,
+          then across recordings of the same étude, giving each equal weight.
         </p>
         <figure>
           <h3>Average difference from even spacing</h3>
@@ -1271,12 +1263,8 @@ export default function Chopin() {
                 {i ? 'Torrent · 9 recordings' : 'Waterfall · 8 recordings'}
               </small>
               <div className={s.gapNames}>
-                {['one → e', 'e → and', 'and → a', 'a → two'].map((pair, j) => (
-                  <div key={pair}>
-                    Interval {j + 1}
-                    <br />
-                    {pair}
-                  </div>
+                {pattern.map((_, j) => (
+                  <div key={j}>Interval {j + 1}</div>
                 ))}
               </div>
               <div className={s.shape}>
@@ -1303,31 +1291,32 @@ export default function Chopin() {
             </div>
           ))}
           <p>
-            In Waterfall, interval 3 averaged 7.6% shorter and interval 4
-            averaged 7.8% longer. In Torrent, interval 3 averaged 5.6% shorter
-            and interval 4 averaged 8.1% longer.
+            The first two intervals tell a different story. In Waterfall,
+            the first averaged 6.6% longer and the second 6.8% shorter.
+            In Torrent, the first was slightly shorter and the second was
+            almost exactly a quarter of the beat.
           </p>
         </figure>
         <p>
           Does a shorter third interval mean the pianist rushed? Possibly, but
           the timing alone can’t tell us for sure.
         </p>
-        <h3>Do pianists stretch the same intervals in the same passages?</h3>
+        <h3>Do the same timing patterns recur in the same passages?</h3>
         <p>
-          Imagine trying to guess whether the third interval in a particular
-          beat of Waterfall was short or long in one recording. Would it help to
-          know how the other pianists played that exact beat?
+          We already know that third intervals tend to be short. Could we
+          predict their timing more accurately if we also knew which passage
+          the pianist was playing?
         </p>
         <p>
-          We took turns setting one recording aside. We used the middle
-          percentage from the other recordings to predict “shorter” or “longer”
-          for each interval. Then we tried again with the passages shuffled,
-          still comparing third intervals with third intervals, for example.
+          We set one recording aside and used the other recordings to predict
+          whether each interval in it would be longer or shorter than a
+          quarter of its beat. Then we shuffled the passages and tried again.
+          We still compared third intervals with third intervals, for example,
+          but they could now come from different parts of the piece.
+          We repeated the test for every recording.
         </p>
         <figure>
-          <h3>
-            How often did we predict a longer or shorter interval correctly?
-          </h3>
+          <h3>How often did we predict the direction correctly?</h3>
           {['Waterfall', 'Torrent'].map((name, i) => (
             <div key={i}>
               <p>{name}</p>
