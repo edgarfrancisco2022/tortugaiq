@@ -1181,20 +1181,43 @@ export default function Chopin() {
           can’t say what would happen if the same pianist played the same
           passage faster.
         </p>
-        <h2>05　The shape inside a beat</h2>
+        <h2 id="gap-patterns">05　Which gaps tend to stretch?</h2>
         <p>
-          Until now we’ve ignored the direction of each difference. Put the
-          signs back. If the variations were entirely random, would the same
-          spaces keep stretching across performances?
+          Count one beat aloud as “one, e, and, a,” then say “two” to start
+          the next beat. Listen for the last two gaps. How quickly do you
+          get from “and” to “a”? How long do you wait before “two”?
+        </p>
+        <p>
+          <strong>In all 17 recordings, the third gap (“and” to “a”) was
+          shorter on average than an evenly spaced gap. In 16 of the 17, the
+          fourth gap (“a” to “two”) was longer.</strong> That pattern can
+          come and go within a performance.
+        </p>
+        <p>
+          Earlier we counted a gap 10% shorter and a gap 10% longer as
+          equally uneven. Now we keep the direction. If an even gap would
+          last 100 ms, a 90 ms gap scores −10% and a 110 ms gap scores +10%.
+        </p>
+        <p>
+          To draw the third bar, we compare each third gap with a quarter of
+          its own beat. We average those percentages within each recording,
+          then average the recordings for each étude. We do the same for
+          gaps 1, 2 and 4. Each recording counts equally.
         </p>
         <figure>
-          <h3>Longer above the line, shorter below</h3>
+          <h3>Average difference from even spacing</h3>
+          <p>Above zero means longer. Below zero means shorter.</p>
           {[
             [6.6, -6.8, -7.6, 7.8],
             [-2.9, 0.5, -5.6, 8.1],
           ].map((pattern, i) => (
             <div key={i}>
-              <small>{i ? 'Torrent' : 'Waterfall'} · gaps 1 through 4</small>
+              <small>{i ? 'Torrent · 9 recordings' : 'Waterfall · 8 recordings'}</small>
+              <div className={s.gapNames}>
+                {['one → e', 'e → and', 'and → a', 'a → two'].map((pair, j) => (
+                  <div key={pair}>Gap {j + 1}<br />{pair}</div>
+                ))}
+              </div>
               <div className={s.shape}>
                 {pattern.map((v, j) => (
                   <div key={j}>
@@ -1219,20 +1242,31 @@ export default function Chopin() {
             </div>
           ))}
           <p>
-            These are signed averages, giving each recording equal weight. The
-            outer gaps expand in Waterfall. In both pieces the last gap tends to
-            stretch before the next beat.
+            In Waterfall, gap 3 averaged 7.6% shorter and gap 4 averaged
+            7.8% longer. In Torrent, gap 3 averaged 5.6% shorter and gap 4
+            averaged 8.1% longer.
           </p>
         </figure>
         <p>
-          We hid one performance and asked the others to predict which gaps
-          would run long or short. Then we mixed up the musical locations,
-          keeping the same place within the beat and four-beat group. This
-          preserves a habit like stretching the last gap while losing
-          information about the passage.
+          Does a shorter third gap mean the pianist rushed? Imagine “and”
+          comes a little late and “a” lands exactly on time. That shortens
+          the gap too. The spacing alone can’t tell us which note moved or
+          whether the pianist meant to do it.
+        </p>
+        <h3>Do pianists stretch the same gaps in the same passages?</h3>
+        <p>
+          Imagine trying to guess whether the third gap in a particular
+          beat of Waterfall was short or long in one recording. Would it
+          help to know how the other pianists played that exact beat?
+        </p>
+        <p>
+          We took turns setting one recording aside. We used the middle
+          percentage from the other recordings to predict “shorter” or
+          “longer” for each gap. Then we tried again with the passages
+          shuffled, still comparing third gaps with third gaps, for example.
         </p>
         <figure>
-          <h3>How often did the prediction land?</h3>
+          <h3>How often did we guess correctly?</h3>
           {['Waterfall', 'Torrent'].map((name, i) => (
             <div key={i}>
               <p>{name}</p>
@@ -1253,11 +1287,18 @@ export default function Chopin() {
               ))}
             </div>
           ))}
+          <p>
+            Each bar shows the median share of correct guesses across
+            recordings. We used beats we could measure in every recording
+            of the piece and skipped guesses or gaps within 0.5% of even.
+          </p>
         </figure>
         <p>
-          The score location carries information. A hand changing direction, a
-          shared fingering, deliberate emphasis or a systematic matching error
-          could all contribute. We can’t hear intent in a timestamp.
+          Knowing the exact passage helped in both pieces. In Waterfall,
+          for example, we got about 71 out of 100 guesses right, compared
+          with 63 when we shuffled the passages. Pianists might use similar
+          fingering or emphasize the same notes. We could also have matched
+          the same notes incorrectly across recordings.
         </p>
         <h2>06　Try it at the piano</h2>
         <p>

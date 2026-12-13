@@ -517,3 +517,10 @@
   margin-top: 6px;
   background: #ffffff08;
 }
+.gapNames {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  margin-top: 8px;
+  font-size: clamp(12px, 3vw, 15px);
+}
