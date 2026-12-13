@@ -875,10 +875,13 @@ export default function Chopin() {
           key down longer doesn’t change when the next note starts.
         </p>
         <p>
-          Equal spacing in this example would give four intervals of 85 ms. The
-          distances from 85 are 5, 10, 5 and 10 ms. Their average is{' '}
-          <b>7.5 ms</b>, or <b>8.8%</b> of the even interval. We count distances
-          in either direction so early and late deviations can’t cancel.
+          With even spacing, each interval would last 85 ms. The first
+          interval lasts 90 ms, which is 5 ms longer. The third lasts 80 ms,
+          which is 5 ms shorter. Both count as a difference of 5 ms.
+        </p>
+        <p>
+          Across all four intervals, the differences are 5, 10, 5 and 10 ms.
+          Their average is <b>7.5 ms</b>, or <b>8.8%</b> of 85 ms.
         </p>
         <Workshop />
         <h2>02　What counts as even?</h2>
