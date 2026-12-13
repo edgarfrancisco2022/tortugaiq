@@ -1461,9 +1461,9 @@ export default function Chopin() {
           <p>
             <strong>Research and analysis.</strong> PianoLab’s creator posed
             the research question and guided the study. ChatGPT (OpenAI)
-            reviewed the published studies, wrote and ran the code to analyze
-            the 17 MIDI recordings, and helped write this essay and build
-            the interactive examples.
+            reviewed the published studies and wrote and ran the code to
+            analyze the 17 MIDI recordings. We used Codex, powered by GPT-6,
+            to refine the essay and its interactive examples.
           </p>
           <p>
             Exploratory analysis of 17 competition recordings. The dataset does
