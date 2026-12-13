@@ -133,7 +133,9 @@ function BeatDiagram({ times, label }: { times: number[]; label: string }) {
       <p>
         Follow the dotted lines down to see when the pianist actually started
         each note. The time from one dot to the next is a <b>gap</b>. We also
-        call it a <b>time interval</b>. The two notes may still overlap.
+        call it a <b>time interval</b>. If the pianist presses the second key
+        100 ms after pressing the first, the gap is 100 ms even if the first
+        key is still held down.
       </p>
       <div className={s.row} role="group" aria-label="Highlight an interval">
         {seq(4).map((i) => (
