@@ -330,7 +330,9 @@ export default function Chopin() {
             <p>
               At {speed}× you hear this excerpt at an average of{' '}
               {fixed((240000 * speed) / end)} BPM. The grid always spans four
-              beats. Switching grids leaves the sound unchanged.
+              beats. Switching between “Steady pulse” and “Follow beats” only
+              changes where the vertical grid lines appear. The music sounds
+              the same in both views.
             </p>
           </details>
           <p>
