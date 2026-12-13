@@ -250,8 +250,20 @@
 }
 .plot {
   position: relative;
-  margin: 34px 16px 42px 42px;
+  margin: 0 16px 36px 36px;
+  border-left: 1px solid #436071;
   height: 270px;
+}
+.plot small {
+  white-space: nowrap;
+}
+.verticalTitle,
+.horizontalTitle {
+  display: block;
+}
+.horizontalTitle {
+  text-align: center;
+  margin: 0 16px 16px 36px;
 }
 .plot div {
   position: absolute;
@@ -260,7 +272,7 @@
 }
 .plot div small {
   position: absolute;
-  right: 102%;
+  right: calc(100% + 10px);
   transform: translateY(-50%);
 }
 .plot > small {

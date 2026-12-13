@@ -1131,10 +1131,20 @@ export default function Chopin() {
         </section>
         <h2 id="tempo">04　Were faster performances less even?</h2>
         <p>
-          Tempo describes how fast the beat moves. At 180 beats per minute
-          (BPM), one beat lasts a third of a second. Divide by four and each
-          interval gets just 83 ms. A 10 ms difference takes up 12% of that
-          interval, but only 1% of a one-second interval.
+          Imagine playing four sixteenth notes per beat at 120 beats per
+          minute (BPM). With even spacing, the notes start 125 ms apart.
+          If one interval lasts 10 ms longer, that’s an 8% difference.
+        </p>
+        <p>
+          Now play at 180 BPM. The notes are only about 83 ms apart, so the
+          same extra 10 ms amounts to 12%. The percentage grew because the
+          notes were closer together. The difference in milliseconds stayed
+          exactly the same.
+        </p>
+        <p>
+          What happened in the recordings? We checked both ways. If faster
+          performances were consistently less even, we’d expect the points
+          to climb as we read the chart from left to right.
         </p>
         <figure>
           <div className={s.row}>
@@ -1147,16 +1157,17 @@ export default function Chopin() {
             </button>
           </div>
           <p>
-            Higher means less even. Farther right means faster. Select a mark or
-            use the list to load its music.
+            Each point represents one recording. Higher means less even.
+            Farther right means faster. Switch between % and ms to compare
+            the two views, or select a point to load its recording.
           </p>
+          <small className={s.verticalTitle}>
+            ↑ Average deviation ({unit === 'pct' ? '%' : 'ms'})
+          </small>
           <div className={s.plot}>
             {[10, 12, 14, 16, 18].map((v) => (
               <div key={v} style={{ bottom: (v - 10) * 11 + '%' }}>
-                <small>
-                  {v}
-                  {unit === 'pct' ? '%' : ''}
-                </small>
+                <small>{v}</small>
               </div>
             ))}
             {[160, 170, 180].map((v) => (
@@ -1180,8 +1191,9 @@ export default function Chopin() {
               />
             ))}
           </div>
+          <small className={s.horizontalTitle}>Average tempo (BPM) →</small>
           <small>
-            Average tempo (BPM)　 ·　 <b>● Waterfall</b>　 <em>■ Torrent</em>
+            <b>● Waterfall</b>　 <em>■ Torrent</em>
           </small>
           <div className={s.row}>
             <select
@@ -1200,8 +1212,10 @@ export default function Chopin() {
           </div>
         </figure>
         <p>
-          Look at the dots near 162 BPM. The pianists played at almost the same
-          speed, yet some spaced their notes much more evenly than others.
+          Look at the two gold squares near 163 BPM. In Torrent, T5 and T6
+          were almost identical in tempo, yet their average deviations were
+          17.0% and 11.9%. Switch to milliseconds and the difference is still
+          visible, at 15.8 ms and 11.1 ms respectively.
         </p>
         <p>
           <strong>
