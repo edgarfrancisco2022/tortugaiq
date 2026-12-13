@@ -470,12 +470,12 @@ function RecordingSummary({ initial }: { initial: string }) {
 }
 
 function Workshop() {
-  const [offset, set] = useState(20)
+  const [offset, set] = useState(0)
   const duration = 100
   const a = [duration + offset, duration - offset, duration, duration]
   return (
     <figure>
-      <h3>How moving one note changes two intervals</h3>
+      <h3 id="moving-one-note">How moving one note changes two intervals</h3>
       <p>
         With even spacing, each interval lasts 100 ms. Move the slider to see
         how starting the second note earlier or later changes the two intervals
