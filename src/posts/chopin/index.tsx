@@ -1095,7 +1095,7 @@ export default function Chopin() {
             plays more evenly than the other.
           </p>
         </section>
-        <h2>04　Does speed cost control?</h2>
+        <h2 id="tempo">04　Does speed cost control?</h2>
         <p>
           Tempo describes how fast the beat moves. At 180 beats per minute
           (BPM), one beat lasts a third of a second. Divide by four and each gap
@@ -1166,31 +1166,21 @@ export default function Chopin() {
           </div>
         </figure>
         <p>
-          Look near 162 BPM. Even at similar speeds, the performances spread out
-          vertically. Across recordings, faster takes tended to have slightly
-          larger percentage deviations, especially in Torrent. In milliseconds
-          the relationship was weak in both pieces. With eight or nine
-          recordings per piece, we can’t identify a speed limit.
+          Look at the dots near 162 BPM. The pianists played at almost the
+          same speed, yet some spaced their notes much more evenly than others.
         </p>
-        <details>
-          <summary>What happens inside a performance?</summary>
-          <p>
-            Correlation runs from −1 (moving in opposite directions) to +1
-            (moving together). Zero means no linear trend. Comparing whole
-            takes, the correlations of tempo with unevenness were +0.13 and
-            +0.39 in percent, −0.14 and +0.05 in ms. Tempo here is 15,000
-            divided by the take’s mean eligible gap in ms.
-          </p>
-          <p>
-            We also compared the same beats across all takes, subtracting each
-            take’s and each score position’s average and adding back the overall
-            mean. Faster local beats tended to be more even in Waterfall (−0.33
-            in percent, −0.48 in ms). Torrent showed little relationship (+0.03,
-            −0.13). Local speed and spacing share the same timestamps. Pianists
-            also choose where to slow down. Testing cause would require repeated
-            takes at assigned speeds.
-          </p>
-        </details>
+        <p>
+          <strong>Across these 17 recordings, we found no clear evidence that
+          faster performances were less even.</strong> When we compared the
+          same passages across recordings, pianists tended to play them more
+          evenly at faster tempos in Waterfall. In Torrent, we saw no clear
+          pattern.
+        </p>
+        <p>
+          With only eight recordings of Waterfall and nine of Torrent, we
+          can’t say what would happen if the same pianist played the same
+          passage faster.
+        </p>
         <h2>05　The shape inside a beat</h2>
         <p>
           Until now we’ve ignored the direction of each difference. Put the
