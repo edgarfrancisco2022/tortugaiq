@@ -573,7 +573,7 @@ export default function Chopin() {
           How even is <em>even?</em>
         </h1>
         <p className={s.lead}>
-          Chopin’s fastest passages can sound perfectly even. How close do the
+          At twelve notes a second, Chopin can sound almost perfectly even. How close do the
           notes come to equal spacing when we measure them?
         </p>
         <p>
