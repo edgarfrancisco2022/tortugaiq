@@ -1456,8 +1456,15 @@ export default function Chopin() {
           had in mind?
         </p>
         <a href="/pianolab">Open PianoLab ↗</a>
-        <details>
+        <details id="credits">
           <summary>Methods, sources &amp; credits</summary>
+          <p>
+            <strong>Research and analysis.</strong> PianoLab’s creator posed
+            the research question and guided the study. ChatGPT (OpenAI)
+            reviewed the published studies, wrote and ran the code to analyze
+            the 17 MIDI recordings, and helped write this essay and build
+            the interactive examples.
+          </p>
           <p>
             Exploratory analysis of 17 competition recordings. The dataset does
             not establish 17 unique players. A dynamic program matched score
