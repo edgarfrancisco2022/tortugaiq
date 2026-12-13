@@ -577,11 +577,24 @@ export default function Chopin() {
           But how even is it when we measure the time between notes?
         </p>
         <p>
-          We studied 17 competition recordings of two Chopin études,
-          Op. 10 No. 1 (“Waterfall”) and Op. 10 No. 4 (“Torrent”).
-          We measured the <b>time interval</b> between the start of
-          one note and the start of the next. Here, “interval” means time,
-          rather than the difference in pitch between two notes.
+          We selected 17 performances from the International Piano-e-Competition
+          using the{' '}
+          <a href="https://magenta.tensorflow.org/datasets/maestro">MAESTRO dataset</a>.
+          Eight were recordings of Chopin’s Étude Op. 10 No. 1 (“Waterfall”)
+          and nine were of Op. 10 No. 4 (“Torrent”).
+        </p>
+        <p>
+          The pianists played Yamaha Disklaviers, acoustic grand pianos with
+          built-in sensors. For each performance, MAESTRO pairs an audio
+          recording with a MIDI file that tells us which keys the pianist
+          pressed and when.
+        </p>
+        <p>
+          When a dozen notes fly by in a second, one can still be ringing
+          as the next begins. That makes it tricky to pinpoint each note’s
+          start from the sound alone. With MIDI, we can read the start times
+          directly and measure the <b>time interval</b> from one note to the
+          next. Here, “interval” refers to time rather than pitch.
         </p>
         <p>
           A pianist can slow down and still play evenly. So we asked how evenly
@@ -808,8 +821,7 @@ export default function Chopin() {
         <p>
           These are four-beat excerpts reconstructed from MIDI, a record of
           which keys went down, when they came up and how fast they were struck.
-          Switch performances to hear the same music played by another
-          competitor. W and T are labels for recordings.
+          Switch recordings to hear another performance of the same passage. W and T are labels for recordings.
         </p>
         <h2>01　How we measure four intervals in a beat</h2>
         <p>
@@ -912,11 +924,8 @@ export default function Chopin() {
           </p>
         </figure>
         <p>
-          We let each beat set its own pace. We matched written pitches to key
-          presses throughout eight performances of Chopin’s Op. 10 No. 1 and
-          nine of No. 4 from the International Piano-e-Competition.
-        </p>
-        <p>
+          We let each beat set its own pace. To find those beats, we matched
+          the notes in Chopin’s score to the key presses in each MIDI file.
           We looked for beats where the score calls for four sixteenth notes in
           a row. Those four notes give us only three intervals. To measure the
           fourth interval, we also need to know when the first note of the next
