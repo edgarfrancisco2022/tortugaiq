@@ -1248,10 +1248,8 @@ export default function Chopin() {
           </p>
         </figure>
         <p>
-          Does a shorter third gap mean the pianist rushed? Imagine “and”
-          comes a little late and “a” lands exactly on time. That shortens
-          the gap too. The spacing alone can’t tell us which note moved or
-          whether the pianist meant to do it.
+          Does a shorter third gap mean the pianist rushed? Possibly, but the
+          timing alone can’t tell us for sure.
         </p>
         <h3>Do pianists stretch the same gaps in the same passages?</h3>
         <p>
