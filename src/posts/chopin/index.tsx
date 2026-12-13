@@ -1384,16 +1384,72 @@ export default function Chopin() {
           fourth was longer in 16.
         </p>
         <p>
-          These figures give us a reference for these two études. They can’t
-          tell us how much variation was intentional or how closely you should
-          follow a metronome.
+          We can’t tell how much of that variation was intentional. But if
+          you’re practising one of these études at a similar tempo,
+          <strong> 13 ms gives you a rough benchmark for your own playing.</strong>{' '}
+          It describes an average over many beats. A single interval can
+          differ by much more than 13 ms even in a performance that sounds
+          remarkably even.
         </p>
+        <details id="scale-studies">
+          <summary>How do these results compare with studies of piano scales?</summary>
+          <p>
+            In two studies by van Vugt and colleagues, pianists played
+            two-octave C major scales with a metronome, one hand at a time.
+            Like the Chopin passages, the scales had four notes per beat.
+          </p>
+          <p>
+            The researchers measured how much the 14 intervals in each scale
+            varied around their average length. They used <b>standard
+            deviation</b>, which gives large differences more weight than
+            our mean absolute deviation does. To make the comparison fairer,
+            we went back to the Chopin recordings and calculated standard
+            deviation over 14 consecutive intervals too.
+          </p>
+          <ul>
+            <li>
+              <a href="https://doi.org/10.3389/fpsyg.2013.00134">Scales at 120 BPM</a>
+              {' '}· Eight pianists averaged 8.4 ms with the right hand and
+              9.2 ms with the left.
+            </li>
+            <li>
+              <a href="https://doi.org/10.3389/fnhum.2013.00347">Scales at 160 BPM</a>
+              {' '}· In a study of 21 piano students, the averages were
+              10.4 ms with the right hand and 12.3 ms with the left.
+            </li>
+            <li>
+              <b>Chopin at competition tempos</b> · Starting on the first
+              beat of each complete measure, we found 16.5 ms for Waterfall
+              and 15.2 ms for Torrent.
+            </li>
+          </ul>
+          <p>
+            The intervals varied more in the Chopin recordings, even compared
+            with the scales at 160 BPM. But a pianist can deliberately slow
+            down over a phrase, and this calculation counts that change too.
+            The studies involved different players and different music, so
+            these numbers can’t tell us who had better control or whether
+            speed caused the difference.
+          </p>
+          <p>
+            <b>How we checked the comparison.</b> We used 547 complete
+            four-beat measures of Waterfall and 487 of Torrent across the
+            recordings. We calculated the sample standard deviation of the
+            first 14 intervals in each, took the median for each recording,
+            then averaged those medians for each étude. Starting one or two
+            intervals later gave 14.3–16.7 ms for Waterfall and 15.0–15.4 ms
+            for Torrent. The scale studies summarized each hand and playing
+            direction separately.
+          </p>
+        </details>
         <h3>How to check your own playing</h3>
         <p>
-          Pick a short run and play it three times at a comfortable tempo.
-          Listen slowly. Does the same interval stretch each time? Now raise the
-          tempo a little and repeat. A pattern you can change on purpose tells
-          you something a single score can’t.
+          Record the same passage three times at a steady tempo. Use the{' '}
+          <a href="#calculation">beat-by-beat calculation</a> to compare
+          your takes with the 13 ms benchmark. Then listen back slowly.
+          If the same interval stretches every time, try playing it evenly
+          and listen again. Which version sounds closer to the phrase you
+          had in mind?
         </p>
         <a href="/pianolab">Open PianoLab ↗</a>
         <details>
