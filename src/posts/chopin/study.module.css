@@ -465,3 +465,55 @@
   height: 10px;
   border-radius: 3px;
 }
+.rules h3 {
+  margin-top: 2em;
+  font:
+    600 1.15em/1.4 var(--font-inter),
+    sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--gold);
+}
+.rules table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(13px, 2vw, 16px);
+  text-align: right;
+}
+.rules caption {
+  text-align: left;
+  color: var(--mint);
+  margin-bottom: 8px;
+}
+.rules th,
+.rules td {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+.rules th:first-child {
+  text-align: left;
+}
+.rules tbody tr:first-child {
+  color: var(--mint);
+}
+.gaps,
+.gaps > div > div {
+  display: flex;
+}
+.gaps {
+  margin: 18px 0;
+  text-align: center;
+  color: var(--mint);
+  font-size: 14px;
+}
+.gaps > div + div {
+  color: var(--gold);
+}
+.gaps span {
+  flex: 1;
+  border: 1px solid currentColor;
+  padding: 10px 0;
+  margin-top: 6px;
+  background: #ffffff08;
+}

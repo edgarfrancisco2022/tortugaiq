@@ -954,21 +954,169 @@ export default function Chopin() {
           beats vary considerably. In a typical recording, roughly one beat in
           ten reached about 24% deviation or more.
         </p>
-        <details>
-          <summary>How much does our choice of ruler matter?</summary>
+        <section id="timing-rules" className={s.rules}>
+          <h3>How much does our choice of rule matter?</h3>
           <p>
-            Using a single pace across eligible gaps gave 17.63% and 15.24%. On
-            complete four-beat groups, a shared pace gave 16.61% and 14.49%.
-            Resetting at each beat on those same groups gave 14.31% and 13.82%.
+            Imagine a pianist plays four evenly spaced sixteenth notes, then
+            slows down for the next beat. Should that change of tempo count as
+            uneven playing? It depends on how we decide what an evenly spaced
+            gap would be.
           </p>
           <p>
-            Allowing for a smooth change in speed estimated from neighboring
-            beats gave 14.21% and 14.22%. On those beats the unadjusted figures
-            were 14.34% and 14.40%. Following only continuous upper-staff
-            passages gave 12.90% and 12.71%. That also changes which music we
-            measure.
+            <strong>Our original rule gives each beat its own pace.</strong> We
+            measure the time from the start of one beat to the start of the next
+            and divide by four. That gives us the length of one perfectly even
+            gap for this beat. We repeat the calculation for every beat.
           </p>
-        </details>
+          <figure>
+            <small>Two imaginary beats · four gaps each</small>
+            <div className={s.gaps}>
+              {[80, 100].map((gap, i) => (
+                <div key={gap} style={{ flex: gap }}>
+                  <b>
+                    Beat {i + 1} · {gap * 4} ms
+                  </b>
+                  <div>
+                    {[1, 2, 3, 4].map((n) => (
+                      <span key={n}>{gap}</span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p>
+              Each box shows the time in milliseconds between two consecutive
+              note starts. The wider boxes show where the pianist slowed down.
+            </p>
+            <p>
+              <strong>One pace per beat.</strong> In beat 1, we expect 320 ÷ 4 =
+              80 ms per gap. In beat 2, we expect 400 ÷ 4 = 100 ms. Every gap
+              matches its own beat exactly, so both beats score{' '}
+              <strong>0% deviation</strong>.
+            </p>
+            <p>
+              <strong>One pace for both beats.</strong> Now divide the full 720
+              ms by eight gaps. We expect 90 ms each. The first four gaps are 10
+              ms shorter and the last four are 10 ms longer. Both count as a
+              difference of 10 ms. That gives us 10 ÷ 90 × 100 ≈{' '}
+              <strong>11.1% deviation</strong>.
+            </p>
+          </figure>
+          <p>
+            We measured the same eight gaps twice. The second rule counts the
+            slowdown itself. We chose the first rule because we wanted to hear
+            how evenly the pianist divides each beat, even when the music
+            changes pace.
+          </p>
+          <h3>How to read the percentages</h3>
+          <p>
+            For each beat, we take the average size of the four differences in
+            milliseconds (the mean absolute deviation) and divide it by the
+            expected gap length. Multiplying by 100 gives us a percentage. For
+            example, a 9 ms average difference on a 90 ms gap is 10%.
+          </p>
+          <p>
+            We average those percentages within each recording. Then we sort the
+            recording averages for each étude and take the middle value,
+            averaging the middle two for Waterfall.{' '}
+            <strong>
+              Every percentage in the tables is a median across recordings.
+            </strong>{' '}
+            Lower values mean the gaps were closer to the chosen pace.
+          </p>
+          <p>
+            So Waterfall’s <strong>14.48%</strong> tells us how large the
+            spacing differences were relative to an even gap in a typical
+            recording. It tells us nothing about how many notes the pianist got
+            wrong.
+          </p>
+          {[
+            [
+              'What if we use one pace for the whole recording?',
+              'For each recording, we average all the gaps we could measure and compare every gap with that one length. A slow phrase and a fast phrase now have to match the same pace.',
+              'Each beat separately',
+              '14.48%',
+              '14.40%',
+              'Whole recording',
+              '17.63%',
+              '15.24%',
+              'Waterfall rises by 3.15 percentage points. Torrent rises by just 0.84. The choice of pace matters more for Waterfall here.',
+            ],
+            [
+              'What if we reset the pace every four beats?',
+              'We keep only complete groups of four beats. First we score each beat separately. Then we give all 16 gaps in each group the same target, their average length.',
+              'Each beat separately',
+              '14.31%',
+              '13.82%',
+              'Four beats together',
+              '16.61%',
+              '14.49%',
+              'Both medians rise again. The first row differs from the headline figures because we left out beats from incomplete groups. Both rows here use exactly the same music.',
+            ],
+            [
+              'What if the pianist slows down during a beat?',
+              'We use the lengths of the previous and following beats to estimate how quickly the pace is changing. If the pianist is slowing down, we expect each successive gap to be a little longer. We keep the total length of the beat the same.',
+              'Four equal gaps',
+              '14.34%',
+              '14.40%',
+              'Gradually changing gaps',
+              '14.21%',
+              '14.22%',
+              'Both rows include only beats with enough information on either side. Allowing for gradual changes shifts each median by less than 0.2 percentage points. We still cannot tell which changes the pianist intended.',
+            ],
+          ].map(
+            ([
+              question,
+              intro,
+              original,
+              w,
+              t,
+              alternative,
+              wAlt,
+              tAlt,
+              finding,
+            ]) => (
+              <div key={question}>
+                <h3>{question}</h3>
+                <p>{intro}</p>
+                <table>
+                  <caption>
+                    Median percentage deviation across recordings
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Expected spacing</th>
+                      <th scope="col">Waterfall</th>
+                      <th scope="col">Torrent</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Original · {original}</th>
+                      <td>{w}</td>
+                      <td>{t}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">{alternative}</th>
+                      <td>{wAlt}</td>
+                      <td>{tAlt}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p>{finding}</p>
+              </div>
+            ),
+          )}
+          <h3>Does it matter which notes we include?</h3>
+          <p>
+            We also kept our original rule and followed only continuous runs on
+            the upper staff, the top set of lines in the piano score. The median
+            deviation fell to <strong>12.90% for Waterfall</strong> and{' '}
+            <strong>12.71% for Torrent</strong>. We changed which passages we
+            measured, so these numbers alone cannot tell us whether one hand
+            plays more evenly than the other.
+          </p>
+        </section>
         <h2>04　Does speed cost control?</h2>
         <p>
           Tempo describes how fast the beat moves. At 180 beats per minute
