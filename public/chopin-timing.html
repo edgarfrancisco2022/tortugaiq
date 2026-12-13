@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chopin at 0.3× · TortugaIQ</title>
+<style>
+body{margin:7vh auto;padding:0 5vw;max-width:760px;background:#0b1924;color:white;font:17px/1.55 system-ui}
+h1{font:clamp(32px,6vw,52px) Georgia;margin:20px 0}
+p,small{color:#b8ccd6}a,b{color:#65e5c3}
+select,button{background:#162f40;color:white;border:1px solid #476171;padding:12px;margin:4px 2px;border-radius:10px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#65e5c3;color:#0b1924}
+#bars{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:155px;border-bottom:1px solid #8ca3b0;margin:18px 0 6px}
+span{text-align:center;background:#65e5c3;color:#08212e;border-radius:4px 4px 0 0;font-size:clamp(12px,2vw,17px)}
+span:nth-child(4n+1){background:#ffdb92}
+</style>
+<a href="/blog/how-even-is-chopin">← TortugaIQ blog</a>
+<h1>Thirteen notes in a second</h1>
+<p>Chopin · Op. 10 No. 4. Compare the estimated attacks with an evenly timed version. Both use synthesized tones of equal length and loudness.</p>
+<select id="who" aria-label="Recording"><option>Yunchan Lim</option><option>Garrick Ohlsson</option><option>Louis Lortie</option></select>
+<select id="speed" aria-label="Playback speed"><option value=".3">0.3× speed</option><option value=".5">0.5× speed</option><option value="1">Original speed</option></select>
+<div id="bars"></div>
+<small>Milliseconds to the next note at full speed. Gold marks the start of each group of four.</small>
+<p id="stats" aria-live="polite"></p>
+<button id="measured">▶ Measured spacing</button>
+<button id="even">▶ Even spacing</button>
+<button id="stop">■ Stop</button>
+<p>Listen for the repeated high C♯. Does the beat sound equally steady in both versions?</p>
+<script>
+const $=id=>document.getElementById(id)
+const frames=[
+ [40,33,41,37,44,30,40,41,39,35,45,32],
+ [41,39,46,34,46,39,43,46,44,35,43,45],
+ [39,47,48,40,48,40,49,41,43,46,41,39]
+]
+const pitches=[85,78,80,78,85,76,78,76,85,75,76,75,85]
+let ctx,bus,intervals
+function mute(){
+ if(bus) bus.disconnect()
+ bus=null
+}
+function show(uniform=false){
+ mute()
+ const raw=frames[$('who').selectedIndex].map(n=>n*44000/22050)
+ const mean=raw.reduce((a,b)=>a+b)/raw.length
+ intervals=uniform?raw.map(()=>mean):raw
+ const sd=Math.sqrt(intervals.reduce((s,x)=>s+(x-mean)**2,0)/11)
+ $('stats').textContent=Math.round(15000/mean)+' BPM · '+sd.toFixed(1)+' ms spread · '+(uniform?'Even':'Measured')
+ $('bars').replaceChildren(...intervals.map(x=>{
+  const bar=document.createElement('span')
+  bar.style.height=x+'%'
+  bar.textContent=Math.round(x)
+  return bar
+ }))
+ $('even').ariaPressed=String(uniform)
+ $('measured').ariaPressed=String(!uniform)
+}
+function play(uniform){
+ show(uniform)
+ ctx??=new AudioContext()
+ ctx.resume()
+ bus=ctx.createGain()
+ bus.connect(ctx.destination)
+ const speed=+$('speed').value
+ let at=ctx.currentTime+.08
+ pitches.forEach((key,i)=>{
+  const osc=ctx.createOscillator(),gain=ctx.createGain()
+  osc.frequency.value=440*2**((key-69)/12)
+  osc.connect(gain).connect(bus)
+  gain.gain.setValueAtTime(0,at)
+  gain.gain.linearRampToValueAtTime(.12,at+.002)
+  gain.gain.exponentialRampToValueAtTime(.0001,at+.058/speed)
+  osc.start(at)
+  osc.stop(at+.06/speed)
+  at+=(intervals[i]||0)/1000/speed
+ })
+}
+$('who').onchange=()=>show()
+$('speed').onchange=mute
+$('stop').onclick=mute
+$('measured').onclick=()=>play(false)
+$('even').onclick=()=>play(true)
+show()
+</script>
+</html>
