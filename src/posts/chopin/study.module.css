@@ -432,3 +432,36 @@
 .trial .row {
   justify-content: space-between;
 }
+.beatTable {
+  width: 100%;
+  font-size: clamp(12px, 2.5vw, 15px);
+  border-collapse: collapse;
+}
+.beatTable th,
+.beatTable td {
+  padding: 5px 0;
+  text-align: right;
+}
+.beatTable th:first-child {
+  width: 4em;
+  text-align: left;
+}
+.beatTable thead {
+  color: var(--gold);
+  border-bottom: 1px solid var(--line);
+}
+.beatTable tbody th {
+  font-weight: normal;
+}
+.beatTable td:last-child {
+  width: 5.8em;
+}
+.beatTable div {
+  background: #263e4e;
+}
+.beatTable div,
+.beatTable i {
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+}

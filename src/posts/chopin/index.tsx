@@ -179,7 +179,8 @@ function FromBeat({
   const { m, ms, pct } = stats(values)
   const scores = four.map((g) => stats(g).ms)
   const total = take.ms * take.beats
-  const other = total - mean(scores) * 4
+  const subtotal = scores.reduce((sum, score) => sum + score, 0)
+  const other = total - subtotal
   return (
     <section id="calculation">
       <h2>From four gaps to one result</h2>
@@ -262,41 +263,73 @@ function FromBeat({
           values.
         </small>
       </figure>
-      <figure>
+      <figure id="average-beats">
         <h3>2 · Average the beats in {take.id}</h3>
         <p>
-          Each beat gets its own equal gap. If the pianist slows down, the next
-          beat has more time to divide among its four notes. Here’s how the four
-          beats in the player compare. Longer bars mean less even spacing.
+          Find beat {start + beat} in gold below. Its <b>{two(ms)} ms</b> is the
+          mean absolute deviation we just calculated. We repeat that calculation
+          for each of the other three beats, dividing each beat’s own duration
+          by four to find its equal gap. A longer bar means the notes were less
+          evenly spaced.
         </p>
-        {scores.map((score, i) => (
-          <div className={s.measure} key={i}>
-            <span>Beat {start + i}</span>
-            <div>
-              <i
-                style={{
-                  width: (100 * score) / Math.max(...scores) + '%',
-                  background: i === beat ? gold : mint,
-                }}
-              />
-            </div>
-            <span>{two(score)} ms</span>
-          </div>
-        ))}
+        <table className={s.beatTable}>
+          <thead>
+            <tr>
+              <th scope="col">Beat</th>
+              <th scope="col" colSpan={2}>
+                Mean absolute deviation
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {scores.map((score, i) => (
+              <tr key={i}>
+                <th scope="row">{start + i}</th>
+                <td>
+                  <div>
+                    <i
+                      style={{
+                        width: (100 * score) / Math.max(...scores) + '%',
+                        background: i === beat ? gold : mint,
+                      }}
+                    />
+                  </div>
+                </td>
+                <td>{two(score)} ms</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <p>
-          The four scores above add up to {two(mean(scores) * 4)} ms. The other{' '}
-          {take.beats - 4} beats we measured in {take.id} contribute another{' '}
-          {two(other)} ms. We add them all together and divide by the number of
+          <b>First, add the four values in the chart.</b> Each number already
+          represents the average of four differences within one beat.
+        </p>
+        <div className={s.equation}>
+          {scores.map(two).join(' + ')} ≈ <b>{two(subtotal)} ms</b>
+        </div>
+        <p>
+          <b>Next, include the rest of the recording.</b> We calculated a mean
+          absolute deviation for each of the other {take.beats - 4} beats we
+          measured in {take.id}. Those values add up to {two(other)} ms. Adding
+          that to the four-beat total gives us the sum for all {take.beats}{' '}
           beats.
         </p>
         <div className={s.equation}>
-          {two(total)} ms ÷ {take.beats} beats = <b>{two(take.ms)} ms</b>
+          {two(subtotal)} ms + {two(other)} ms ≈ <b>{two(total)} ms</b>
         </div>
         <p>
-          That’s the average difference between a played gap and an equal gap
-          across this recording. We average the beat percentages separately to
-          get <b>{two(take.pct)}%</b>. This lets a fast beat and a slow beat
-          each contribute once.
+          <b>Finally, divide by {take.beats}.</b> We added one value per beat,
+          so we divide the sum by the number of beats we measured. This gives
+          each beat the same weight, whether the pianist played it quickly or
+          slowly.
+        </p>
+        <div className={s.equation}>
+          {two(total)} ms ÷ {take.beats} ≈ <b>{two(take.ms)} ms</b>
+        </div>
+        <p>
+          So in {take.id}, a gap was, on average, <b>{two(take.ms)} ms</b>{' '}
+          longer or shorter than equal spacing for its beat. We repeat the same
+          steps with each beat’s percentage and get <b>{two(take.pct)}%</b>.
         </p>
       </figure>
     </section>
