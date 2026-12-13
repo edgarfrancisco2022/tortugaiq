@@ -1903,6 +1903,8 @@
       const style = $("color").value,
         timing = style === "Timing" && g !== "Off";
       if ($("loop").checked && B) rect(x(A), 0, x(B) - x(A), h, "#8da6ff22");
+      // Keep at least half of each grid interval available for rushed/late feedback.
+      const toleranceMs = Math.min(15, Math.floor((step / 4) * 10) / 10);
       let held = new Set(),
         hint = "";
       for (let n of notes) {
@@ -1913,7 +1915,11 @@
         if (t <= pos && pos < (n.end ?? take.len)) held.add(k);
         if (b < 48 || a > w) continue;
         const state =
-          dev < -5 - 1e-7 ? "Rushed" : dev > 5 + 1e-7 ? "Late" : "On time";
+          dev < -toleranceMs - 1e-7
+            ? "Rushed"
+            : dev > toleranceMs + 1e-7
+              ? "Late"
+              : "On time";
         const col = timing
           ? { Rushed: "#ff515c", Late: "#3464ed", "On time": "#65e5c3" }[state]
           : style === "Velocity"
@@ -1950,7 +1956,7 @@
       const legend =
         style === "Timing"
           ? timing
-            ? '<span style="color:#ff747b">Rushed</span>　<b>On time ±5 ms</b>　<span style="color:#80a5ff">Late</span>'
+            ? `<span style="color:#ff747b">Rushed</span>　<b title="Up to 15 ms either side of the nearest grid line, capped at a quarter of the grid interval">On time ±${toleranceMs} ms</b>　<span style="color:#80a5ff">Late</span>`
             : "Choose a grid to check timing"
           : style === "Velocity"
             ? "Soft <em></em> Strong"
