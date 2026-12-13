@@ -282,7 +282,7 @@ export default function Chopin() {
                   : '■ Stop'
                 : '▶︎ Play'}
             </button>
-            {['Performed', 'Equal gaps'].map((m, i) => (
+            {['As performed', 'Even within each beat'].map((m, i) => (
               <button
                 key={m}
                 aria-pressed={even === !!i}
@@ -335,9 +335,7 @@ export default function Chopin() {
           </details>
           <p>
             Gold bars mark notes on the beat. Higher bars mean higher pitches.
-            Width shows key duration. “Performed” uses the recorded timing.
-            “Equal gaps” evens out the notes within each beat while keeping the
-            pianist’s changes of pace.
+            Width shows key duration.
           </p>
           <details onToggle={(e) => expand(e.currentTarget.open)}>
             <summary>Inspect the four beats</summary>
@@ -370,20 +368,6 @@ export default function Chopin() {
             <p>
               Each bar shows how much time passes before the next note or
               chord begins. A wider bar means a longer wait.
-            </p>
-            <p>
-              “Equal gaps” keeps the beginning and end of each beat where the
-              pianist played them. Imagine a beat lasting 400 milliseconds.
-              The first note stays in place, and the next three start 100, 200
-              and 300 milliseconds after it. If the pianist slows down on the
-              next beat, the four gaps get longer together.
-            </p>
-            <p>
-              When a chord moves, all its notes move together. If the pianist
-              struck the top note slightly before the others, you’ll still hear
-              it first. We also keep how long the pianist held each key and how
-              hard they struck it. Both versions use a sampled
-              piano and omit the sustain pedal.
             </p>
           </details>
         </figure>
