@@ -843,14 +843,11 @@
       halt();
       selectedTake = x;
       take = { ...x };
-      restoreRhythm(x);
       pos = A = B = shift = 0;
       dirty = true;
       $("loop").checked = false;
       $("zoom").value = 0;
       $("pan").value = 0;
-      for (let id of ["bpm", "meter", "pattern", "sub"]) $(id).value = x[id];
-      $("metro").checked = !!x.click;
       $("grid").value = x.free ? "Off" : "1/16";
       syncPanel();
       list();
@@ -971,9 +968,8 @@
         }
       }
       if (!keep) message("Recording cancelled");
-      load(keep ? x : previous);
+      load(keep ? x : selectedTake);
     }
-    let previous;
     function receive({ data, timeStamp }) {
       let [s, k, v] = data,
         type = s & 240;
@@ -1221,7 +1217,6 @@
         take.meter = $("meter").value;
       jump(pos);
     }
-    $("bpm").addEventListener("change", updateGrid);
     $("meter").addEventListener("change", updateGrid);
     function unit() {
       return 240000 / (take.bpm * +take.meter.split("/")[1]);
@@ -1235,7 +1230,6 @@
           if (input && !busy()) record();
         });
       halt();
-      previous = selectedTake;
       if (!/^([1-9]|[12]\d|3[0-2])\/(1|2|4|8|16|32)$/.test($("meter").value))
         return message("Use a meter such as 3/4 or 6/8");
       let click = $("metro").checked;
@@ -2189,7 +2183,38 @@
       renderRhythm();
       if (previewTimer) listen();
     }
-    $("metro").onchange = summary;
+    // The next recording's settings are independent of the take being reviewed.
+    function rememberMetro() {
+      const config = {
+        ...rhythmConfig(),
+        bpm: +$("bpm").value,
+        meter: $("meter").value,
+        pattern: $("pattern").value,
+        click: $("metro").checked,
+        count: $("count").value,
+        volume: $("vol").value,
+      };
+      try {
+        localStorage.setItem("pianoLab.metro", JSON.stringify(config));
+      } catch {} // Controls still work in memory when storage is unavailable.
+    }
+    function initMetro(initial) {
+      let config = initial;
+      try {
+        const saved = JSON.parse(localStorage.getItem("pianoLab.metro"));
+        if (saved && patterns[saved.rhythm] && saved.meter && saved.pattern)
+          config = saved;
+      } catch {}
+      restoreRhythm(config);
+      for (const id of ["bpm", "meter", "pattern", "sub"]) $(id).value = config[id];
+      $("metro").checked = !!config.click;
+      $("count").value = config.count ?? "1";
+      $("vol").value = config.volume ?? "50";
+    }
+    $("metro").onchange = () => {
+      rememberMetro();
+      summary();
+    };
     $("metroSettings").onclick = () => {
       if (busy()) return;
       halt();
@@ -2199,6 +2224,7 @@
     };
     $("settings").onclose = () => {
       if (previewTimer) stopPreview();
+      rememberMetro();
       summary();
     };
     $("off").onclick = () => {
@@ -2223,11 +2249,19 @@
       updateGrid();
       syncPanel();
     }
-    $("bpm").onchange = () => tempo($("bpm").value);
+    $("bpm").onchange = () => {
+      // Keep beat and rhythm buttons mounted while focus moves from BPM.
+      $("bpm").value = clamp(Math.round(+$("bpm").value), 20, 400);
+      updateGrid();
+      $("tempo").value = $("bpm").value;
+      summary();
+      if (previewTimer) listen();
+    };
     $("tempo").oninput = () => tempo($("tempo").value);
     $("minus").onclick = () => tempo(+$("bpm").value - 1);
     $("plus").onclick = () => tempo(+$("bpm").value + 1);
     $("tap").addEventListener("click", syncPanel);
+    initMetro(historyList[0] || sample);
     load(historyList[0] || sample);
     draw();
     // Read Standard MIDI Files locally. Only notes and sustain can reach playback.
