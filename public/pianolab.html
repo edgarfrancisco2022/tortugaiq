@@ -1943,9 +1943,9 @@
               : " · " +
                 state +
                 " (" +
-                (Math.abs(dev) < 1e-7 ? "" : dev < 0 ? "−" : "+") +
-                ((Math.abs(dev) / step) * 100).toFixed(1) +
-                "% of grid interval)");
+                (Math.abs(dev) < 0.05 ? "" : dev < 0 ? "−" : "+") +
+                Math.abs(dev).toFixed(1) +
+                " ms)");
       }
       const legend =
         style === "Timing"
