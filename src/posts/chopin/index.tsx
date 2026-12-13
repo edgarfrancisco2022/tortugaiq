@@ -1425,11 +1425,15 @@ export default function Chopin() {
           </ul>
           <p>
             The intervals varied more in the Chopin recordings, even compared
-            with the scales at 160 BPM. But a pianist can deliberately slow
-            down over a phrase, and this calculation counts that change too.
-            The studies involved different players and different music, so
-            these numbers can’t tell us who had better control or whether
-            speed caused the difference.
+            with the scales at 160 BPM. Some of that variation may reflect
+            deliberate changes of tempo within a phrase. The wide arpeggios
+            in Waterfall and rapid changes of hand position in Torrent may
+            also be harder to play evenly than a C major scale.
+          </p>
+          <p>
+            Because the studies involved different pianists and different
+            music, we can’t tell how much tempo, technique or phrasing
+            contributed to the difference, or who had better control.
           </p>
           <p>
             <b>How we checked the comparison.</b> We used 547 complete
