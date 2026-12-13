@@ -100,6 +100,7 @@ export default function Chopin() {
     [even, quantize] = useState(false),
     [beat, focus] = useState(0),
     [unit, metric] = useState<'ms' | 'pct'>('pct')
+  const [follow, setFollow] = useState(false)
   const player = usePiano()
   const [solo, setSolo] = useState(false)
   const [expanded, expand] = useState(false)
@@ -107,12 +108,13 @@ export default function Chopin() {
     clip = take.clips[part],
     water = id.startsWith('W')
   const original = clip.times
-  const times = original.map((x, i) => {
+  const localGrid = original.map((x, i) => {
     const j = i - (i % 4)
-    return !even || i === 16
+    return i === 16
       ? x
       : original[j] + ((original[j + 4] - original[j]) * (i % 4)) / 4
   })
+  const times = even ? localGrid : original
   const end = times[16],
     notes = clip.notes.map(([i, delay, key, velocity, length]) => ({
       time: times[i] + delay,
@@ -194,28 +196,29 @@ export default function Chopin() {
               ))}
             </select>
           </div>
+          <div className={s.row} role="group" aria-label="Visual grid">
+            <small>Grid</small>
+            <button aria-pressed={!follow} onClick={() => setFollow(false)}>
+              Steady pulse
+            </button>
+            <button aria-pressed={follow} onClick={() => setFollow(true)}>
+              Follow beats
+            </button>
+          </div>
           <div
             className={s.roll}
             role="img"
-            aria-label="Pitch rises vertically. Note bars run from key press to release. Vertical lines mark equal subdivisions of each beat."
+            aria-label={`Higher notes appear higher. Bar width shows key duration. Grid follows ${follow ? 'recorded beat starts' : 'a constant pulse across the excerpt'}.`}
           >
-            {seq(17).map((i) => {
-              const j = i - (i % 4)
-              return (
-                <i
-                  key={i}
-                  style={{
-                    left:
-                      pos(
-                        i % 4
-                          ? times[j] + ((times[j + 4] - times[j]) * (i % 4)) / 4
-                          : times[i],
-                      ) + '%',
-                    opacity: i % 4 ? 0.15 : 0.6,
-                  }}
-                />
-              )
-            })}
+            {seq(17).map((i) => (
+              <i
+                key={i}
+                style={{
+                  left: pos(follow ? localGrid[i] : (end * i) / 16) + '%',
+                  opacity: i % 4 ? 0.2 : 0.75,
+                }}
+              />
+            ))}
             {notes.map((n, k) => (
               <span
                 key={k}
@@ -295,13 +298,28 @@ export default function Chopin() {
               Couldn’t load the piano. Check your connection and try again.
             </p>
           )}
+          <p aria-live="polite">
+            {follow
+              ? 'Each bold line sits at a recorded beat start. This isolates spacing inside each beat.'
+              : `The grid holds a steady ${fixed(240000 / end)} BPM between the first and last anchors. The three inner beats can drift. This is a reference inferred from the excerpt.`}{' '}
+            Switching grids only changes the drawing.
+          </p>
           <p>
-            Read left to right. Higher bars are higher notes. Width shows how
-            long the key stayed down. Gold marks the pulse. Try both versions at
-            0.3×, then at full speed.
+            Gold bars mark notes on the beat. Higher bars mean higher pitches.
+            Width shows key duration. “Performed” uses the recorded timing.
+            “Equal gaps” evens out the notes within each beat while keeping the
+            pianist’s changes of pace.
           </p>
           <details onToggle={(e) => expand(e.currentTarget.open)}>
             <summary>Inspect the four beats</summary>
+            <p>Recorded beat lengths in order</p>
+            <div className={s.row}>
+              {seq(4).map((i) => (
+                <small key={i}>
+                  {i + 1} · {fixed(original[i * 4 + 4] - original[i * 4])} ms
+                </small>
+              ))}
+            </div>
             <div className={s.row}>
               {seq(4).map((i) => (
                 <button
