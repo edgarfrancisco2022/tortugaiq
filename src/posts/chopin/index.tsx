@@ -177,7 +177,7 @@ export default function Chopin() {
                 .filter((t) => t.id[0] === id[0])
                 .map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.id} · {t.year}
+                    {t.id} · {t.year} · {fixed(t.bpm)} BPM
                   </option>
                 ))}
             </select>
@@ -196,6 +196,20 @@ export default function Chopin() {
               ))}
             </select>
           </div>
+          <dl className={s.tempos} aria-live="polite">
+            <div>
+              <dt>Take · 1×</dt>
+              <dd>{fixed(take.bpm)} BPM</dd>
+            </div>
+            <div>
+              <dt>Excerpt · 1×</dt>
+              <dd>{fixed(240000 / end)} BPM</dd>
+            </div>
+            <div>
+              <dt>Playback · {speed}×</dt>
+              <dd>{fixed((240000 * speed) / end)} BPM</dd>
+            </div>
+          </dl>
           <div className={s.row} role="group" aria-label="Visual grid">
             <small>Grid</small>
             <button aria-pressed={!follow} onClick={() => setFollow(false)}>
@@ -298,12 +312,25 @@ export default function Chopin() {
               Couldn’t load the piano. Check your connection and try again.
             </p>
           )}
-          <p aria-live="polite">
+          <p>
             {follow
-              ? 'Each bold line sits at a recorded beat start. This isolates spacing inside each beat.'
-              : `The grid holds a steady ${fixed(240000 / end)} BPM between the first and last anchors. The three inner beats can drift. This is a reference inferred from the excerpt.`}{' '}
-            Switching grids only changes the drawing.
+              ? 'The bold lines follow the pianist’s beat starts. Longer beats take up more space.'
+              : 'Each excerpt gets its own grid. We divide the time the pianist took to play these four beats into four equal spaces. Gold notes can fall on either side of the lines.'}
           </p>
+          <details>
+            <summary>Why are the tempos different?</summary>
+            <p>
+              BPM means beats per minute. At 1×, {id} averaged {fixed(take.bpm)}{' '}
+              BPM across the {take.beats} beats we measured throughout the
+              piece. The pianist took {(end / 1000).toFixed(2)} seconds for
+              these four beats, averaging {fixed(240000 / end)} BPM.
+            </p>
+            <p>
+              At {speed}× you hear this excerpt at an average of{' '}
+              {fixed((240000 * speed) / end)} BPM. The grid always spans four
+              beats. Switching grids leaves the sound unchanged.
+            </p>
+          </details>
           <p>
             Gold bars mark notes on the beat. Higher bars mean higher pitches.
             Width shows key duration. “Performed” uses the recorded timing.
