@@ -1008,28 +1008,6 @@ export default function Chopin() {
             how evenly the pianist divides each beat, even when the music
             changes pace.
           </p>
-          <h3>How to read the percentages</h3>
-          <p>
-            For each beat, we take the average size of the four differences in
-            milliseconds (the mean absolute deviation) and divide it by the
-            expected gap length. Multiplying by 100 gives us a percentage. For
-            example, a 9 ms average difference on a 90 ms gap is 10%.
-          </p>
-          <p>
-            We average those percentages within each recording. Then we sort the
-            recording averages for each étude and take the middle value,
-            averaging the middle two for Waterfall.{' '}
-            <strong>
-              Every percentage in the tables is a median across recordings.
-            </strong>{' '}
-            Lower values mean the gaps were closer to the chosen pace.
-          </p>
-          <p>
-            So Waterfall’s <strong>14.48%</strong> tells us how large the
-            spacing differences were relative to an even gap in a typical
-            recording. It tells us nothing about how many notes the pianist got
-            wrong.
-          </p>
           {[
             [
               'What if we use one pace for the whole recording?',
