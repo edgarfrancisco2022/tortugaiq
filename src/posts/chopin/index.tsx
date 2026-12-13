@@ -1298,7 +1298,7 @@ export default function Chopin() {
           </p>
         </figure>
         <p>
-          Does a shorter third interval mean the pianist rushed? Possibly, but
+          So do pianists tend to rush the third interval? Possibly, but
           the timing alone can’t tell us for sure.
         </p>
         <h3>Do the same timing patterns recur in the same passages?</h3>
