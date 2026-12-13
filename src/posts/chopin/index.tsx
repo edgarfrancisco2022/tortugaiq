@@ -573,8 +573,8 @@ export default function Chopin() {
           How even is <em>even?</em>
         </h1>
         <p className={s.lead}>
-          At twelve notes a second, Chopin can sound almost perfectly even. How close do the
-          notes come to equal spacing when we measure them?
+          At twelve notes a second, Chopin can sound almost perfectly even.
+          But how even is it when we measure the time between notes?
         </p>
         <p>
           We studied 17 competition recordings of two Chopin études, Waterfall
