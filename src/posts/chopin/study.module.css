@@ -353,9 +353,14 @@
 .tempos div:last-child dd {
   color: var(--mint);
 }
-@media (max-width: 440px) {
-  .tempos dt {
-    font-size: 10px;
-    letter-spacing: -0.04em;
+@media (max-width: 600px) {
+  .tempos {
+    flex-direction: column;
+  }
+  .tempos div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
   }
 }

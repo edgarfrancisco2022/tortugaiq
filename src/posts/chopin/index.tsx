@@ -198,17 +198,19 @@ export default function Chopin() {
           </div>
           <dl className={s.tempos} aria-live="polite">
             <div>
-              <dt>Take · 1×</dt>
+              <dt>Performance average</dt>
               <dd>{fixed(take.bpm)} BPM</dd>
             </div>
             <div>
-              <dt>Excerpt · 1×</dt>
+              <dt>Original excerpt</dt>
               <dd>{fixed(240000 / end)} BPM</dd>
             </div>
-            <div>
-              <dt>Playback · {speed}×</dt>
-              <dd>{fixed((240000 * speed) / end)} BPM</dd>
-            </div>
+            {speed !== 1 && (
+              <div>
+                <dt>Current playback</dt>
+                <dd>{fixed((240000 * speed) / end)} BPM</dd>
+              </div>
+            )}
           </dl>
           <div className={s.row} role="group" aria-label="Visual grid">
             <small>Grid</small>
