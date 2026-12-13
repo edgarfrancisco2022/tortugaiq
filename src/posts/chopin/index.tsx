@@ -1292,11 +1292,15 @@ export default function Chopin() {
           </p>
         </figure>
         <p>
-          Knowing the exact passage helped in both pieces. In Waterfall,
-          for example, we got about 71 out of 100 guesses right, compared
-          with 63 when we shuffled the passages. Pianists might use similar
-          fingering or emphasize the same notes. We could also have matched
-          the same notes incorrectly across recordings.
+          In both études, knowing how other pianists played the same passage
+          helped us predict whether a particular gap would be longer or shorter
+          than even spacing. In Waterfall, we got about 71 out of 100 guesses
+          right, compared with 63 when we shuffled the passages.
+        </p>
+        <p>
+          Why do these patterns repeat? Pianists might emphasize the same
+          notes, use similar fingerings, or struggle in the same places.
+          The recordings alone can’t tell us for sure.
         </p>
         <h2>06　Try it at the piano</h2>
         <p>
