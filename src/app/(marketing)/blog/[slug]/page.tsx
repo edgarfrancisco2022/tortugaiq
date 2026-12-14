@@ -15,6 +15,33 @@ export async function generateMetadata({
   const { slug } = await params
   const post = getPost(slug)
   if (!post) return {}
+  if (slug === 'how-even-is-chopin') {
+    const title = `${post.title} — PianoLab`
+    const image = {
+      url: 'https://www.tortugaiq.com/pianolab-chopin.png',
+      width: 1200,
+      height: 630,
+      alt: 'PianoLab MIDI grid showing four beats of Chopin’s Étude Op. 10 No. 1',
+    }
+    return {
+      title: { absolute: title },
+      description: post.description,
+      openGraph: {
+        type: 'article',
+        siteName: 'PianoLab',
+        url: `https://www.tortugaiq.com/blog/${slug}`,
+        title,
+        description: post.description,
+        images: [image],
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title,
+        description: post.description,
+        images: [image],
+      },
+    }
+  }
   return { title: `${post.title} — TortugaIQ`, description: post.description }
 }
 
