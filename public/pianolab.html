@@ -544,6 +544,26 @@
     header {
       gap: 7px;
     }
+    #takeRows {
+      display: block;
+      max-height: 48dvh;
+      overflow: auto;
+      border-block: 1px solid #394756;
+      overscroll-behavior: contain;
+    }
+    #takeRows label {
+      flex-wrap: nowrap;
+      cursor: pointer;
+      padding: 10px 4px;
+      border-bottom: 1px solid #ffffff0c;
+    }
+    #takeRows label:hover, #takeRows label:has(:checked) {
+      background: #65e5c312;
+    }
+    #takeRows span { flex: 1; overflow-wrap: anywhere; white-space: normal; }
+    #takeRows small { font-variant-numeric: tabular-nums; color: #acbfce; }
+    #deleteBatch, #batchError { color: #ff929a; }
+    #takeManager { width: min(500px, 95vw); }
   </style>
   <dialog
     id="takeDialog"
@@ -568,6 +588,21 @@
       </div>
     </form>
   </dialog>
+  <dialog id="takeManager" aria-labelledby="batchHeading">
+    <strong id="batchHeading">Manage takes</strong>
+    <div id="batchSelect">
+      <label><input type="checkbox" id="allTakes" /> Select all</label>
+      <i></i><span id="batchCount" aria-live="polite"></span>
+    </div>
+    <div id="takeRows"></div>
+    <p id="batchWarning" hidden></p>
+    <p id="batchError" role="alert"></p>
+    <div>
+      <i></i>
+      <button id="batchCancel">Cancel</button>
+      <button id="deleteBatch" disabled>Delete selected</button>
+    </div>
+  </dialog>
   <header>
     <img
       alt=""
@@ -577,6 +612,7 @@
     /><strong>PianoLab</strong
     ><select id="takes" aria-label="Takes"></select
     ><button id="rename">Rename</button><button id="removeTake">Delete</button
+    ><button id="manageTakes" aria-haspopup="dialog">Manage takes</button
     ><button id="importMidi">Import MIDI ↑</button
     ><input
       hidden
@@ -886,8 +922,10 @@
     const busy = () => ["armed", "record"].includes(mode),
       message = (s) => ($("status").textContent = s),
       fmt = (t) => new Date(Math.max(0, t)).toISOString().slice(14, 23);
+    let storedTakes;
     try {
-      historyList = JSON.parse(localStorage.pianoLab || "[]");
+      storedTakes = localStorage.getItem("pianoLab");
+      historyList = JSON.parse(storedTakes || "[]");
     } catch {}
     const windowSelect = $("onTimeWindow");
     try {
@@ -902,6 +940,7 @@
     };
     let selectedTake;
     function list() {
+      $("manageTakes").disabled = !historyList.length || busy();
       $("rename").disabled = $("removeTake").disabled =
         selectedTake === sample || busy();
       $("takes").title = selectedTake.name;
@@ -928,6 +967,84 @@
     $("takes").onchange = (e) =>
       load([...historyList, sample][+e.target.value]);
     const takeDialog = $("takeDialog");
+    const manager = $("takeManager"), rows = $("takeRows"), allTakes = $("allTakes");
+    const deleteBatch = $("deleteBatch"), batchCancel = $("batchCancel");
+    function updateBatch() {
+      const count = rows.querySelectorAll(":checked").length;
+      allTakes.checked = count === historyList.length;
+      allTakes.indeterminate = count > 0 && !allTakes.checked;
+      $("batchCount").textContent = count + " of " + historyList.length + " selected";
+      deleteBatch.disabled = !count;
+      deleteBatch.textContent = allTakes.checked ? "Delete all" : "Delete selected";
+    }
+    function reviewBatch(confirming) {
+      rows.hidden = $("batchSelect").hidden = confirming;
+      $("batchWarning").hidden = !confirming;
+      $("batchHeading").textContent = confirming ? "Delete takes?" : "Manage takes";
+      batchCancel.textContent = confirming ? "Back" : "Cancel";
+      $("batchError").textContent = "";
+      if (!confirming) updateBatch();
+    }
+    $("manageTakes").onclick = () => {
+      if (busy() || !historyList.length) return;
+      halt();
+      const fragment = document.createDocumentFragment();
+      for (const item of historyList) {
+        const row = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        const name = document.createElement("span");
+        name.textContent = item.name;
+        const duration = document.createElement("small");
+        duration.textContent = fmt(item.len);
+        row.append(box, name, duration);
+        fragment.append(row);
+      }
+      rows.replaceChildren(fragment);
+      reviewBatch(false);
+      manager.showModal();
+      rows.scrollTop = 0;
+    };
+    manager.onclose = () => rows.replaceChildren();
+    rows.onchange = updateBatch;
+    allTakes.onchange = () => {
+      for (const box of rows.querySelectorAll("input")) box.checked = allTakes.checked;
+      updateBatch();
+    };
+    batchCancel.onclick = () => {
+      if (rows.hidden) reviewBatch(false);
+      else manager.close();
+    };
+    deleteBatch.onclick = () => {
+      const next = historyList.filter((_, i) => !rows.children[i].firstChild.checked);
+      const count = historyList.length - next.length;
+      if (!count || busy()) return;
+      if (!rows.hidden) {
+        const label = count === 1 ? "1 take" : count + " takes";
+        reviewBatch(true);
+        $("batchWarning").textContent =
+          "Permanently remove " + (next.length || count === 1 ? "" : "all ") + label +
+          " from this browser? This cannot be undone. Exported MIDI files are safe.";
+        deleteBatch.textContent = "Delete " + label;
+        batchCancel.focus();
+        return;
+      }
+      try {
+        if (localStorage.getItem("pianoLab") !== storedTakes) {
+          $("batchError").textContent = "Takes changed in another tab. Export any unsaved takes and reload before deleting.";
+          return;
+        }
+        storedTakes = localStorage.pianoLab = JSON.stringify(next);
+      } catch {
+        $("batchError").textContent = "Could not update browser storage. No takes were deleted.";
+        return;
+      }
+      historyList = next;
+      manager.close();
+      if (selectedTake === sample || next.includes(selectedTake)) list();
+      else load(next[0] ?? sample);
+      message(count === 1 ? "1 take deleted" : count + " takes deleted");
+    };
     function editTake(deleting) {
       if (busy() || selectedTake === sample) return;
       halt();
@@ -958,7 +1075,7 @@
       if (deleting) next.splice(index, 1);
       else next[index] = { ...selectedTake, name: $("takeName").value.trim() };
       try {
-        localStorage.pianoLab = JSON.stringify(next);
+        storedTakes = localStorage.pianoLab = JSON.stringify(next);
       } catch {
         $("takeError").textContent =
           "Could not save changes. Check browser storage.";
@@ -1034,7 +1151,7 @@
         x.len = Math.max(1, now() - start, x.events.at(-1)[0]);
         historyList.unshift(x);
         try {
-          localStorage.pianoLab = JSON.stringify(historyList);
+          storedTakes = localStorage.pianoLab = JSON.stringify(historyList);
           message("Saved on this device");
         } catch {
           message("Storage full · export before closing");
@@ -1490,7 +1607,7 @@
         "out",
       ])
         $(id).disabled = true;
-      $("rename").disabled = $("removeTake").disabled = true;
+      $("manageTakes").disabled = $("rename").disabled = $("removeTake").disabled = true;
       message(click ? "Count-in" : "Waiting for first note…");
     }
     $("rec").onclick = record;
@@ -2093,7 +2210,7 @@
     };
     onkeydown = (e) => {
       if (
-        takeDialog.open ||
+        takeDialog.open || manager.open ||
         $("settings").open ||
         menu.matches(":popover-open")
       )
@@ -2658,10 +2775,10 @@
         alert("Could not import MIDI. " + error.message);
         return;
       }
-      if (busy() || takeDialog.open || $("settings").open) return;
+      if (busy() || takeDialog.open || manager.open || $("settings").open) return;
       const next = [imported, ...historyList];
       try {
-        localStorage.pianoLab = JSON.stringify(next);
+        storedTakes = localStorage.pianoLab = JSON.stringify(next);
       } catch {
         alert(
           "There is not enough browser storage to save this take. Export and remove unused takes first.",
