@@ -516,7 +516,7 @@
     }
     #info {
       font: 12px system-ui;
-      flex-basis: 255px;
+      flex-basis: 248px;
       white-space: normal;
       overflow: visible;
     }
@@ -614,11 +614,39 @@
       color: var(--mint);
       box-shadow: inset 0 0 0 1px #65e5c34d;
     }
+    #info {
+      container-type: inline-size;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    #legend { display: inline-flex; gap: 7px; align-items: center; }
+    #stats #coverage { display: block; width: 100%; margin: 8px 0; }
+    @media (min-width: 1150px) and (max-width: 1440px) {
+      footer, footer label { gap: 4px; }
+      footer button, footer select { padding-inline: 5px; }
+      footer #zoom { width: 76px; }
+    }
+    @container (width < 540px) {
+      .gridLimit, .statsPrefix { display: none; }
+    }
+    @container (width < 440px) {
+      .pctLabel { display: none; }
+      #legend, #info #statsButton { font-size: 11px; }
+    }
+    @container (width < 350px) {
+      .windowValue { display: none; }
+      #legend { gap: 4px; }
+    }
+    @container (width < 310px) {
+      #info #statsButton { padding-inline: 3px; }
+      .scopeWord { display: none; }
+    }
     #statsButton {
-      display: block;
-      margin: 2px 0 0 auto;
       padding: 2px 7px;
-      font: 600 12px system-ui;
+      font: 600 1em system-ui;
       color: #e5edf6;
       border-color: #385158;
       background: #1a3037;
@@ -914,12 +942,13 @@
     </span>
     <p id="statsCounts"><span style="color:#ff8189"></span><span style="color:var(--mint)"></span><span style="color:#93b3ff"></span></p>
     <dl>
-      <dt>Median distance <span id="typical"></span></dt>
-      <dd>The middle distance from the nearest grid line. Playing 8 ms early or 8 ms late counts as 8 ms either way.</dd>
-      <dt>90% within <span id="spread"></span></dt>
-      <dd>At least 9 in 10 notes landed this close to a grid line or closer.</dd>
-      <dt>Most common distance <span id="common"></span></dt>
-      <dd>The mode after rounding distances to the nearest millisecond.</dd>
+      <dt>Mean distance <span id="typical"></span></dt>
+      <dd>We average the distance of each note from its nearest grid line. A note 8 ms early and one 12 ms late average 10 ms.</dd>
+      <dt><span id="spread" aria-live="polite"></span><label for="coverage" id="coverLabel">90% within</label></dt>
+      <dd><input type="range" id="coverage" min="1" max="100" value="90" aria-label="Percentage of notes" />
+        <span id="coverText"></span></dd>
+      <dt>Mode <span id="common"></span></dt>
+      <dd>The distance that occurs most often after rounding each note’s distance to the nearest millisecond.</dd>
     </dl>
     <p>Each key press counts once, including each note in a chord. Choose a grid that matches the rhythm. Intentional tempo changes also affect these numbers.</p>
   </dialog>
@@ -2173,6 +2202,19 @@
     const statsButton = $("statsButton");
     statsButton.onclick = () => $("stats").showModal();
     let lastStats;
+    function showCoverage() {
+      const distances = lastStats?.distances;
+      if (!distances?.length) return;
+      const percent = Number($("coverage").value);
+      const rank = Math.ceil(distances.length * percent / 100);
+      const ms = Math.ceil(distances[rank - 1] * 10) / 10;
+      $("coverLabel").textContent = percent + "% within";
+      $("coverage").setAttribute("aria-valuetext", percent + "%");
+      $("spread").textContent = ms + " ms";
+      $("coverText").textContent = (percent === 100 ? "All notes" : "At least " + percent + "% of the notes") + " landed within " +
+        ms + " ms of the grid. Move the slider to explore other percentages.";
+    }
+    $("coverage").oninput = showCoverage;
     function updateStats(enabled, step, limit) {
       if (drag != null) return;
       const loop = $("loop").checked && B > A;
@@ -2203,18 +2245,18 @@
       statsButton.hidden = !n;
       if (!n) return;
       distances.sort((a, b) => a - b);
-      const mid = Math.floor(n / 2);
-      const typical = (distances[mid] + distances[n - 1 - mid]) / 2;
+      lastStats.distances = distances;
+      const mean = distances.reduce((sum, distance) => sum + distance, 0) / n;
       const modes = [...frequencies.keys()].filter(ms => frequencies.get(ms) === peak);
       const hits = counts["On time"];
       const pct = hits === n ? 100 : Math.min(99.9, Math.round(hits * 1000 / n) / 10);
-      $("typical").textContent = typical.toFixed(1) + " ms";
-      $("spread").textContent = Math.ceil(distances[Math.ceil(n * .9) - 1] * 10) / 10 + " ms";
+      $("typical").textContent = mean.toFixed(1) + " ms";
+      showCoverage();
       $("common").textContent = peak === 1 ? "No repeats" :
         modes.length > 1 ? modes.length + " tied" : modes[0] + " ms";
       const scope = loop ? "Loop" : "Full take";
-      statsButton.textContent = (loop ? "Loop" : "Stats") + " · Median " +
-        $("typical").textContent + " · " + pct + "% on time ›";
+      statsButton.innerHTML = `<span class="${loop ? "scopeWord" : "statsPrefix"}">${loop ? "Loop" : "Stats"} · </span>Mean ${$("typical").textContent} · ${pct}%<span class="pctLabel"> on time</span> ›`;
+      statsButton.setAttribute("aria-label", `${scope} timing stats, mean ${$("typical").textContent}, ${pct}% on time`);
       $("statsScope").textContent = scope + " · " + hits + " of " + n +
         " within ±" + limit + " ms (" + pct + "%)";
       Object.entries(counts).forEach(([label, count], i) => {
@@ -2388,7 +2430,7 @@
       const legend =
         style === "Timing"
           ? timing
-            ? `<span style="color:#ff747b">Early</span>　<b title="Measured from the nearest grid line, limited to a quarter of the grid interval">On time ±${toleranceMs} ms${toleranceMs < windowMs ? " (grid limit)" : ""}</b>　<span style="color:#80a5ff">Late</span>`
+            ? `<span style="color:#ff747b">Early</span><b title="Measured from the nearest grid line, limited to a quarter of the grid interval">On time<span class="windowValue"> ±${toleranceMs} ms</span>${toleranceMs < windowMs ? '<span class="gridLimit"> (grid limit)</span>' : ""}</b><span style="color:#80a5ff">Late</span>`
             : "Choose a grid to check timing"
           : style === "Velocity"
             ? "Soft <em></em> Strong"
