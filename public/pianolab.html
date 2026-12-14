@@ -635,24 +635,49 @@
       text-align: right;
     }
     .statsSlot:has([hidden]) { display: none; }
-    @container (width < 275px) {
-      .statsDetail { display: none; }
-    }
-    @container (width < 210px) {
-      .statsPct { display: none; }
-    }
-    @container (width < 165px) {
-      .statsMean { display: none; }
-    }
     #statsButton {
-      padding: 2px 7px;
+      padding: 4px 6px;
       font: 600 12px system-ui;
-      color: #e5edf6;
-      border-color: #385158;
-      background: #1a3037;
       font-variant-numeric: tabular-nums;
+      color: #e5edf6;
+      background: #183537;
+      border-color: #37756d;
     }
     #statsButton:hover { border-color: var(--mint); }
+    .level {
+      display: inline-block;
+      color: #082925;
+      background: var(--mint);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-weight: 700;
+    }
+    #levelNote { margin: 8px 0; }
+    @media (min-width: 1300px) and (max-width: 1650px) {
+      footer, footer label { gap: 4px; }
+      footer button, footer select { padding-inline: 5px; }
+      footer #zoom { width: 76px; }
+    }
+    @container (width < 405px) {
+      .statsPct { display: none; }
+    }
+    @container (width >= 320px) {
+      .statsPrefix::after { content: " ·"; color: var(--mint); }
+    }
+    @container (width < 320px) {
+      .statsPrefix { display: none; }
+    }
+    @container (width < 270px) {
+      #statsButton { font-size: 11px; padding-inline: 4px; }
+      #statsButton .level { padding-inline: 4px; }
+    }
+    @container (width < 224px) {
+      .statsMean { display: none; }
+    }
+    @container (width < 140px) {
+      #statsButton .level { display: none; }
+      .statsPrefix { display: inline; }
+    }
     #stats { width: min(460px, 95vw); font-variant-numeric: tabular-nums; }
     #stats p, #stats dd { color: #b6c5d6; font-size: 13px; line-height: 1.5; }
     #stats dt { margin-top: 15px; font-weight: 600; }
@@ -934,6 +959,8 @@
           <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
         </svg>
       </button></div>
+    <span id="meanLevel" class="level"></span>
+    <p id="levelNote"></p>
     <p id="statsScope"></p>
     <span id="distribution" aria-hidden="true">
       <span style="background:#ff515c"></span>
@@ -943,7 +970,7 @@
     <p id="statsCounts"><span style="color:#ff8189"></span><span style="color:var(--mint)"></span><span style="color:#93b3ff"></span></p>
     <dl>
       <dt>Mean distance <span id="typical"></span></dt>
-      <dd>We average the distance of each note from its nearest grid line. A note 8 ms early and one 12 ms late average 10 ms.</dd>
+      <dd>Your practice level uses the average distance from the nearest grid line. The selected window only changes which notes count as on time. A note 8 ms early and one 12 ms late average 10 ms.</dd>
       <dt><span id="spread" aria-live="polite"></span><label for="coverage" id="coverLabel">90% within</label></dt>
       <dd><input type="range" id="coverage" min="1" max="100" value="90" aria-label="Percentage of notes" />
         <span id="coverText"></span></dd>
@@ -2201,6 +2228,13 @@
       if (offset > limit + 1e-7) return "Late";
       return "On time";
     }
+    const practiceLevels = Array.from(windowSelect.options, option => ({
+      limit: Number(option.value),
+      name: option.textContent.split(" · ")[1],
+    }));
+    function meanLevelIndex(mean) {
+      return practiceLevels.findIndex(level => mean <= level.limit + 1e-7);
+    }
     const statsButton = $("statsButton");
     statsButton.onclick = () => $("stats").showModal();
     let lastStats;
@@ -2252,13 +2286,27 @@
       const modes = [...frequencies.keys()].filter(ms => frequencies.get(ms) === peak);
       const hits = counts["On time"];
       const pct = hits === n ? 100 : Math.min(99.9, Math.round(hits * 1000 / n) / 10);
-      $("typical").textContent = mean.toFixed(1) + " ms";
+      const index = meanLevelIndex(mean);
+      const level = practiceLevels[index];
+      const next = practiceLevels[index < 0 ? practiceLevels.length - 1 : index - 1];
+      const badge = level?.name ?? "Building accuracy";
+      // Avoid displaying an exact cutoff when the unrounded mean just missed it.
+      const rounded = mean.toFixed(1);
+      const average = (meanLevelIndex(+rounded) === index ? "" : ">") + rounded + " ms";
+      $("typical").textContent = average;
+      $("meanLevel").textContent = badge;
+      $("levelNote").textContent = "Mean " + average + ". " + (next
+        ? "Aim for " + next.limit + " ms or less to reach " + next.name + "."
+        : "You reached the tightest timing target.");
+
       showCoverage();
       $("common").textContent = peak === 1 ? "No repeats" :
         modes.length > 1 ? modes.length + " tied" : modes[0] + " ms";
       const scope = loop ? "Loop" : "Full take";
-      statsButton.innerHTML = `${loop ? "Loop" : "Stats"}<span class="statsMean"> · Mean ${$("typical").textContent}</span><span class="statsPct"> · ${pct}%<span class="statsDetail"> on time</span></span> ›`;
-      statsButton.setAttribute("aria-label", `${scope} timing stats, mean ${$("typical").textContent}, ${pct}% on time`);
+      statsButton.innerHTML = `<span class="statsPrefix">${loop ? "Loop" : "Stats"}</span><span class="statsMean"> Mean ${average}</span> <span class="level"></span><span class="statsPct"> · ${pct}% on time</span> ›`;
+      statsButton.querySelector(".level").textContent = badge;
+      statsButton.title = `${scope} · Mean ${average} · ${badge} · ${pct}% on time`;
+      statsButton.setAttribute("aria-label", statsButton.title + ". View timing stats");
       $("statsScope").textContent = scope + " · " + hits + " of " + n +
         " within ±" + limit + " ms (" + pct + "%)";
       Object.entries(counts).forEach(([label, count], i) => {
