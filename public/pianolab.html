@@ -592,20 +592,27 @@
       z-index: 1;
     }
     dialog .dismiss, #speeds .dismiss {
+      display: grid;
+      place-items: center;
       flex: none;
       width: 36px;
       height: 36px;
       padding: 0;
-      text-align: center;
-      border: 1px solid #445261;
+      border: 0;
       border-radius: 50%;
-      background: #202a36;
-      font: 24px/1 system-ui;
-      color: #dce5ef;
+      background: transparent;
+      color: #b6c5d6;
     }
-    dialog .dismiss:hover, #speeds .dismiss:hover {
+    .dismiss svg {
+      display: block;
+      border-radius: 50%;
+      background: #ffffff0c;
+      box-shadow: inset 0 0 0 1px #ffffff14;
+    }
+    .dismiss:is(:hover, :focus-visible) svg {
+      background: #65e5c318;
       color: var(--mint);
-      border-color: currentColor;
+      box-shadow: inset 0 0 0 1px #65e5c34d;
     }
   </style>
   <dialog
@@ -614,7 +621,11 @@
     style="width: min(390px, 95vw)"
   >
     <form id="takeForm">
-      <div class="panelTitle"><strong id="takeHeading">Rename take</strong><button type="button" class="dismiss" aria-label="Close rename" title="Close">×</button></div>
+      <div class="panelTitle"><strong id="takeHeading">Rename take</strong><button type="button" class="dismiss" aria-label="Close rename" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button></div>
       <p>This name will also be used for MIDI downloads.</p>
       <input
         id="takeName"
@@ -632,7 +643,11 @@
     </form>
   </dialog>
   <dialog id="takeManager" aria-labelledby="batchHeading">
-    <div class="panelTitle"><strong id="batchHeading">Manage takes</strong><button type="button" class="dismiss" aria-label="Close take manager" title="Close">×</button></div>
+    <div class="panelTitle"><strong id="batchHeading">Manage takes</strong><button type="button" class="dismiss" aria-label="Close take manager" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button></div>
     <div id="batchSelect">
       <label><input type="checkbox" id="allTakes" /> Select all</label>
       <i></i><span id="batchCount" aria-live="polite"></span>
@@ -684,7 +699,11 @@
     ><button id="metroSettings" aria-haspopup="dialog"></button
     ><button id="speedButton" popovertarget="speeds">Speed 1× ▾</button>
     <aside id="speeds" popover aria-label="Playback speed">
-      <div class="panelTitle"><strong>Playback speed</strong><button type="button" class="dismiss" aria-label="Close playback speed" title="Close">×</button></div>
+      <div class="panelTitle"><strong>Playback speed</strong><button type="button" class="dismiss" aria-label="Close playback speed" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button></div>
       <div id="presets"></div>
       <button id="other">Other value…</button>
       <form id="custom" hidden>
@@ -715,7 +734,11 @@
   <dialog id="calibration" aria-labelledby="calTitle">
     <div>
       <strong id="calTitle">Calibrate recording</strong><i></i
-      ><button type="button" class="dismiss" aria-label="Close calibration" title="Close">×</button>
+      ><button type="button" class="dismiss" aria-label="Close calibration" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
     </div>
     <p>
       Listen to two clicks, then play one key in time with each click. Use the
@@ -746,7 +769,11 @@
   <dialog id="settings" aria-label="Metronome">
     <div>
       <strong>Metronome</strong><i></i><button id="listen">▶︎ Listen</button>
-      <button type="button" class="dismiss" aria-label="Close metronome" title="Close">×</button>
+      <button type="button" class="dismiss" aria-label="Close metronome" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
     </div>
     <h4>Tempo · quarter notes per minute</h4>
     <div>
