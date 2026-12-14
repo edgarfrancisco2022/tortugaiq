@@ -544,6 +544,21 @@
     header {
       gap: 7px;
     }
+    header label, .outputs { flex-wrap: nowrap; gap: 5px; }
+    @media (min-width: 951px) {
+      #status, #midiLabel { flex: 0 1 auto; max-width: 18vw; }
+      header { gap: 5px; }
+      header > button, header > strong, header > img { flex: none; }
+      #takes, #midiInput { min-width: 100px; }
+      #midiLabel { flex: 1 1 130px; }
+      #status { flex: 1 1 92px; overflow-wrap: anywhere; }
+    }
+    @media (min-width: 951px) and (max-width: 1160px) {
+      header button, header select { padding-inline: 5px; }
+      #takes { max-width: 120px; }
+      #status { order: 1; flex-basis: 100%; max-width: none; }
+      #midiLabel { max-width: 145px; }
+    }
     #takeRows {
       display: block;
       max-height: 48dvh;
@@ -571,8 +586,8 @@
     style="width: min(390px, 95vw)"
   >
     <form id="takeForm">
-      <strong id="takeHeading"></strong>
-      <p id="takeDescription" style="overflow-wrap: anywhere"></p>
+      <strong id="takeHeading">Rename take</strong>
+      <p>This name will also be used for MIDI downloads.</p>
       <input
         id="takeName"
         aria-label="Take name"
@@ -584,7 +599,7 @@
       <p role="alert" id="takeError"></p>
       <div>
         <i></i><button type="button" id="cancelTake">Cancel</button
-        ><button id="applyTake">Save</button>
+        ><button id="applyTake">Save name</button>
       </div>
     </form>
   </dialog>
@@ -599,6 +614,7 @@
     <p id="batchError" role="alert"></p>
     <div>
       <i></i>
+      <button id="rename" disabled>Rename</button>
       <button id="batchCancel">Cancel</button>
       <button id="deleteBatch" disabled>Delete selected</button>
     </div>
@@ -611,7 +627,6 @@
       src="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%0A%3Crect%20width=%2232%22%20height=%2232%22%20rx=%227%22%20fill=%22%2365e5c3%22/%3E%0A%3Cpath%20stroke=%22%23329e8b%22%20stroke-width=%221%22%20d=%22M4.5%205V27M18.5%205V27M25.5%205V27M3%2012.5H29M3%2019.5H29%22/%3E%0A%3Cpath%20fill=%22%230b2430%22%20d=%22M11%207H25V11H11ZM11%2014H19V18H11ZM11%2021H28V25H11Z%22/%3E%0A%3Cpath%20fill=%22%23fff%22%20d=%22M10%204H12V28H10ZM7%202H15L11%207Z%22/%3E%0A%3C/svg%3E"
     /><strong>PianoLab</strong
     ><select id="takes" aria-label="Takes"></select
-    ><button id="rename">Rename</button><button id="removeTake">Delete</button
     ><button id="manageTakes" aria-haspopup="dialog">Manage takes</button
     ><button id="importMidi">Import MIDI ↑</button
     ><input
@@ -623,11 +638,11 @@
     ><span id="status">Try the sample or connect a keyboard</span
     ><span id="midiLabel" role="status"></span
     ><select id="midiInput" aria-label="Recording input" hidden></select
-    ><label
+    ><div class="outputs"><label
       >Out<select id="out" aria-label="Playback output">
         <option value="">Bright Piano</option>
       </select></label
-    ><button id="connect">Connect MIDI</button>
+    ><button id="connect">Connect MIDI</button></div>
   </header>
   <section>
     <button id="rec">● Record</button
@@ -1052,8 +1067,6 @@
     let selectedTake;
     function list() {
       $("manageTakes").disabled = !historyList.length || busy();
-      $("rename").disabled = $("removeTake").disabled =
-        selectedTake === sample || busy();
       $("takes").title = selectedTake.name;
       $("save").title = "Export " + selectedTake.name;
       $("takes").replaceChildren(
@@ -1085,11 +1098,12 @@
       allTakes.checked = count === historyList.length;
       allTakes.indeterminate = count > 0 && !allTakes.checked;
       $("batchCount").textContent = count + " of " + historyList.length + " selected";
+      $("rename").disabled = count !== 1;
       deleteBatch.disabled = !count;
       deleteBatch.textContent = allTakes.checked ? "Delete all" : "Delete selected";
     }
     function reviewBatch(confirming) {
-      rows.hidden = $("batchSelect").hidden = confirming;
+      $("rename").hidden = rows.hidden = $("batchSelect").hidden = confirming;
       $("batchWarning").hidden = !confirming;
       $("batchHeading").textContent = confirming ? "Delete takes?" : "Manage takes";
       batchCancel.textContent = confirming ? "Back" : "Cancel";
@@ -1140,66 +1154,51 @@
         batchCancel.focus();
         return;
       }
-      try {
-        if (localStorage.getItem("pianoLab") !== storedTakes) {
-          $("batchError").textContent = "Takes changed in another tab. Export any unsaved takes and reload before deleting.";
-          return;
-        }
-        storedTakes = localStorage.pianoLab = JSON.stringify(next);
-      } catch {
-        $("batchError").textContent = "Could not update browser storage. No takes were deleted.";
-        return;
-      }
-      historyList = next;
+      if (!saveTakeChanges(next, $("batchError"))) return;
       manager.close();
       if (selectedTake === sample || next.includes(selectedTake)) list();
       else load(next[0] ?? sample);
       message(count === 1 ? "1 take deleted" : count + " takes deleted");
     };
-    function editTake(deleting) {
-      if (busy() || selectedTake === sample) return;
-      halt();
-      $("takeHeading").textContent = deleting ? "Delete take?" : "Rename take";
-      $("takeDescription").textContent = deleting
-        ? "“" +
-          selectedTake.name +
-          "” will be permanently removed from this browser."
-        : "This name will also be used for MIDI downloads.";
-      $("takeName").disabled = $("takeName").hidden = deleting;
-      $("takeName").value = selectedTake.name;
-      $("applyTake").textContent = deleting ? "Delete" : "Save name";
-      $("applyTake").style.color = deleting ? "#ff929a" : "var(--mint)";
+    function saveTakeChanges(next, error) {
+      try {
+        if (localStorage.getItem("pianoLab") !== storedTakes) {
+          error.textContent = "Takes changed in another tab. Export any unsaved takes and reload before editing.";
+          return false;
+        }
+        storedTakes = localStorage.pianoLab = JSON.stringify(next);
+      } catch {
+        error.textContent = "Could not update browser storage. No changes were made.";
+        return false;
+      }
+      historyList = next;
+      return true;
+    }
+    let renameIndex;
+    $("rename").onclick = () => {
+      renameIndex = Array.from(rows.children).findIndex(row => row.firstChild.checked);
+      if (renameIndex < 0 || busy()) return;
+      $("takeName").value = historyList[renameIndex].name;
       $("takeError").textContent = "";
       takeDialog.showModal();
-      if (deleting) $("cancelTake").focus();
-      else $("takeName").select();
-    }
-    $("rename").onclick = () => editTake(false);
-    $("removeTake").onclick = () => editTake(true);
+      $("takeName").select();
+    };
     $("cancelTake").onclick = () => takeDialog.close();
     $("takeForm").onsubmit = (e) => {
       e.preventDefault();
-      const index = historyList.indexOf(selectedTake);
-      if (index < 0) return;
-      const next = historyList.slice(),
-        deleting = $("takeName").disabled;
-      if (deleting) next.splice(index, 1);
-      else next[index] = { ...selectedTake, name: $("takeName").value.trim() };
-      try {
-        storedTakes = localStorage.pianoLab = JSON.stringify(next);
-      } catch {
-        $("takeError").textContent =
-          "Could not save changes. Check browser storage.";
-        return;
+      const item = historyList[renameIndex];
+      const name = $("takeName").value.trim();
+      if (!item || !name) return;
+      const next = historyList.slice();
+      next[renameIndex] = { ...item, name };
+      if (!saveTakeChanges(next, $("takeError"))) return;
+      if (selectedTake === item) {
+        selectedTake = next[renameIndex];
+        take.name = name;
       }
-      historyList = next;
+      rows.children[renameIndex].querySelector("span").textContent = name;
+      list();
       takeDialog.close();
-      if (deleting) load(next[index] ?? next.at(-1) ?? sample);
-      else {
-        selectedTake = next[index];
-        take.name = selectedTake.name;
-        list();
-      }
     };
     function audio() {
       ctx ??= new AudioContext({ latencyHint: "interactive" });
@@ -1719,7 +1718,7 @@
         "out",
       ])
         $(id).disabled = true;
-      $("manageTakes").disabled = $("rename").disabled = $("removeTake").disabled = true;
+      $("manageTakes").disabled = true;
       message(click ? "Count-in" : "Waiting for first note…");
     }
     $("rec").onclick = record;
