@@ -791,6 +791,17 @@
       <option selected>Timing</option>
       <option>Neutral</option>
     </select>
+    <label id="windowLabel" title="Smaller windows are stricter. On dense grids the window is limited to a quarter of the time between lines.">
+      On-time window
+      <select id="onTimeWindow">
+        <option value="5">±5 ms</option>
+        <option value="10">±10 ms</option>
+        <option value="15" selected>±15 ms</option>
+        <option value="20">±20 ms</option>
+        <option value="30">±30 ms</option>
+        <option value="50">±50 ms</option>
+      </select>
+    </label>
     <label><input type="checkbox" checked id="follow" />Follow</label>
     <label
       >Zoom<input type="range" min="0" max="10" step=".1" value="0" id="zoom"
@@ -879,6 +890,17 @@
     try {
       historyList = JSON.parse(localStorage.pianoLab || "[]");
     } catch {}
+    const windowSelect = $("onTimeWindow");
+    try {
+      const saved = localStorage.getItem("pianoLab.onTimeWindow");
+      if (Array.from(windowSelect.options).some((option) => option.value === saved))
+        windowSelect.value = saved;
+    } catch {}
+    windowSelect.onchange = () => {
+      try {
+        localStorage.setItem("pianoLab.onTimeWindow", windowSelect.value);
+      } catch {}
+    };
     let selectedTake;
     function list() {
       $("rename").disabled = $("removeTake").disabled =
@@ -1920,8 +1942,10 @@
       const style = $("color").value,
         timing = style === "Timing" && g !== "Off";
       if ($("loop").checked && B) rect(x(A), 0, x(B) - x(A), h, "#8da6ff22");
-      // Keep at least half of each grid interval available for rushed/late feedback.
-      const toleranceMs = Math.min(15, Math.floor((step / 4) * 10) / 10);
+      // Keep at least half of each grid interval available for early/late feedback.
+      const windowMs = Number(windowSelect.value);
+      const toleranceMs = Math.min(windowMs, Math.floor((step / 4) * 10) / 10);
+      if ($("windowLabel").hidden === timing) $("windowLabel").hidden = !timing;
       let held = new Set(),
         hint = "";
       for (let n of notes) {
@@ -1933,12 +1957,12 @@
         if (b < 48 || a > w) continue;
         const state =
           dev < -toleranceMs - 1e-7
-            ? "Rushed"
+            ? "Early"
             : dev > toleranceMs + 1e-7
               ? "Late"
               : "On time";
         const col = timing
-          ? { Rushed: "#ff515c", Late: "#3464ed", "On time": "#65e5c3" }[state]
+          ? { Early: "#ff515c", Late: "#3464ed", "On time": "#65e5c3" }[state]
           : style === "Velocity"
             ? velocityColors[v]
             : "#d3dbe6";
@@ -1973,7 +1997,7 @@
       const legend =
         style === "Timing"
           ? timing
-            ? `<span style="color:#ff747b">Rushed</span>　<b title="Up to 15 ms either side of the nearest grid line, capped at a quarter of the grid interval">On time ±${toleranceMs} ms</b>　<span style="color:#80a5ff">Late</span>`
+            ? `<span style="color:#ff747b">Early</span>　<b title="Measured from the nearest grid line, limited to a quarter of the grid interval">On time ±${toleranceMs} ms${toleranceMs < windowMs ? " (grid limit)" : ""}</b>　<span style="color:#80a5ff">Late</span>`
             : "Choose a grid to check timing"
           : style === "Velocity"
             ? "Soft <em></em> Strong"
