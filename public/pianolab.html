@@ -614,6 +614,25 @@
       color: var(--mint);
       box-shadow: inset 0 0 0 1px #65e5c34d;
     }
+    #statsButton {
+      display: block;
+      margin: 2px 0 0 auto;
+      padding: 2px 7px;
+      font: 600 12px system-ui;
+      color: #e5edf6;
+      border-color: #385158;
+      background: #1a3037;
+      font-variant-numeric: tabular-nums;
+    }
+    #statsButton:hover { border-color: var(--mint); }
+    #stats { width: min(460px, 95vw); font-variant-numeric: tabular-nums; }
+    #stats p, #stats dd { color: #b6c5d6; font-size: 13px; line-height: 1.5; }
+    #stats dt { margin-top: 15px; font-weight: 600; }
+    #stats dd { margin: 4px 0 0; }
+    #stats dt span { float: right; color: var(--mint); }
+    #distribution { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+    #distribution span { min-width: 0; }
+    #statsCounts { display: flex; justify-content: space-between; font-size: 13px; }
   </style>
   <dialog
     id="takeDialog"
@@ -881,6 +900,29 @@
       ><button id="done">Use metronome</button>
     </div>
   </dialog>
+  <dialog id="stats" aria-labelledby="statsHeading">
+    <div class="panelTitle"><strong id="statsHeading">Timing stats</strong><button type="button" class="dismiss" aria-label="Close timing stats" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button></div>
+    <p id="statsScope"></p>
+    <span id="distribution" aria-hidden="true">
+      <span style="background:#ff515c"></span>
+      <span style="background:var(--mint)"></span>
+      <span style="background:#3464ed"></span>
+    </span>
+    <p id="statsCounts"><span style="color:#ff8189"></span><span style="color:var(--mint)"></span><span style="color:#93b3ff"></span></p>
+    <dl>
+      <dt>Median distance <span id="typical"></span></dt>
+      <dd>The middle distance from the nearest grid line. Playing 8 ms early or 8 ms late counts as 8 ms either way.</dd>
+      <dt>90% within <span id="spread"></span></dt>
+      <dd>At least 9 in 10 notes landed this close to a grid line or closer.</dd>
+      <dt>Most common distance <span id="common"></span></dt>
+      <dd>The mode after rounding distances to the nearest millisecond.</dd>
+    </dl>
+    <p>Each key press counts once, including each note in a chord. Choose a grid that matches the rhythm. Intentional tempo changes also affect these numbers.</p>
+  </dialog>
   <footer>
     <label
       >Grid<select id="grid">
@@ -933,7 +975,10 @@
     >
     <button id="lanes" aria-pressed="true">Velocity + pedal</button
     ><button id="keyboard" aria-pressed="true">Keys</button><i></i
-    ><span id="info">Hover a note to inspect it</span>
+    ><span id="info">
+      <span id="legend"></span>
+      <button id="statsButton" hidden aria-haspopup="dialog" title="View timing statistics"></button>
+    </span>
   </footer>
   <aside id="readout"></aside>
   <canvas id="roll"></canvas>
@@ -2117,6 +2162,66 @@
       c.clearRect(0, 0, w, h);
       return c;
     }
+    function gridOffset(t, step) {
+      return t - Math.round(t / step) * step;
+    }
+    function timingState(offset, limit) {
+      if (offset < -limit - 1e-7) return "Early";
+      if (offset > limit + 1e-7) return "Late";
+      return "On time";
+    }
+    const statsButton = $("statsButton");
+    statsButton.onclick = () => $("stats").showModal();
+    let lastStats;
+    function updateStats(enabled, step, limit) {
+      if (drag != null) return;
+      const loop = $("loop").checked && B > A;
+      const start = loop ? A : -Infinity, end = loop ? B : Infinity;
+      if (!enabled || busy()) {
+        if (!statsButton.hidden) statsButton.hidden = true;
+        lastStats = null;
+        return;
+      }
+      // Recalculate only when the take, grid, window or loop changes.
+      if (lastStats?.notes === notes && lastStats.step === step &&
+          lastStats.limit === limit && lastStats.start === start && lastStats.end === end) return;
+      lastStats = { notes, step, limit, start, end };
+      const distances = [], frequencies = new Map();
+      const counts = { Early: 0, "On time": 0, Late: 0 };
+      let peak = 0;
+      for (const { t } of notes) {
+        if (t < start || t >= end) continue;
+        const offset = gridOffset(t, step);
+        counts[timingState(offset, limit)]++;
+        distances.push(Math.abs(offset));
+        const ms = Math.round(Math.abs(offset));
+        const frequency = (frequencies.get(ms) || 0) + 1;
+        frequencies.set(ms, frequency);
+        peak = Math.max(peak, frequency);
+      }
+      const n = distances.length;
+      statsButton.hidden = !n;
+      if (!n) return;
+      distances.sort((a, b) => a - b);
+      const mid = Math.floor(n / 2);
+      const typical = (distances[mid] + distances[n - 1 - mid]) / 2;
+      const modes = [...frequencies.keys()].filter(ms => frequencies.get(ms) === peak);
+      const hits = counts["On time"];
+      const pct = hits === n ? 100 : Math.min(99.9, Math.round(hits * 1000 / n) / 10);
+      $("typical").textContent = typical.toFixed(1) + " ms";
+      $("spread").textContent = Math.ceil(distances[Math.ceil(n * .9) - 1] * 10) / 10 + " ms";
+      $("common").textContent = peak === 1 ? "No repeats" :
+        modes.length > 1 ? modes.length + " tied" : modes[0] + " ms";
+      const scope = loop ? "Loop" : "Full take";
+      statsButton.textContent = (loop ? "Loop" : "Stats") + " · Median " +
+        $("typical").textContent + " · " + pct + "% on time ›";
+      $("statsScope").textContent = scope + " · " + hits + " of " + n +
+        " within ±" + limit + " ms (" + pct + "%)";
+      Object.entries(counts).forEach(([label, count], i) => {
+        $("distribution").children[i].style.width = count / n * 100 + "%";
+        $("statsCounts").children[i].textContent = label + " " + count;
+      });
+    }
     let lastLegend;
     const velocityColors = Array.from({ length: 128 }, (_, v) => {
       const stops = [
@@ -2243,15 +2348,10 @@
         let { t, k, v } = n,
           a = x(t),
           b = x(n.end ?? take.len),
-          dev = t - Math.round(t / step) * step;
+          dev = gridOffset(t, step);
         if (t <= pos && pos < (n.end ?? take.len)) held.add(k);
         if (b < 48 || a > w) continue;
-        const state =
-          dev < -toleranceMs - 1e-7
-            ? "Early"
-            : dev > toleranceMs + 1e-7
-              ? "Late"
-              : "On time";
+        const state = timingState(dev, toleranceMs);
         const col = timing
           ? { Early: "#ff515c", Late: "#3464ed", "On time": "#65e5c3" }[state]
           : style === "Velocity"
@@ -2293,8 +2393,9 @@
           : style === "Velocity"
             ? "Soft <em></em> Strong"
             : "Uniform color · note length shows duration";
+      updateStats(timing, step, toleranceMs);
       if (legend !== lastLegend) {
-        $("info").innerHTML = legend;
+        $("legend").innerHTML = legend;
         lastLegend = legend;
       }
       $("readout").textContent =
@@ -2385,12 +2486,12 @@
     };
     onkeydown = (e) => {
       if (
-        $("calibration").open || takeDialog.open || manager.open ||
+        $("stats").open || $("calibration").open || takeDialog.open || manager.open ||
         $("settings").open ||
         menu.matches(":popover-open")
       )
         return;
-      if (e.target === trigger && ["Enter", " "].includes(e.key)) return;
+      if ((e.target === trigger || e.target === statsButton) && ["Enter", " "].includes(e.key)) return;
       if (e.key === "Escape") return $("stop").click();
       if (
         e.repeat ||
