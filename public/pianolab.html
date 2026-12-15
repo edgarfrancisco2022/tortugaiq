@@ -999,7 +999,7 @@
       <option selected>Timing</option>
       <option>Neutral</option>
     </select>
-    <label id="windowLabel" title="These practice targets give you a stricter challenge as the window gets smaller. On dense grids the window is limited to a quarter of the time between lines.">
+    <label id="windowLabel" title="These practice targets give you a stricter challenge as the window gets smaller. On dense grids the window is limited to 40% of the time between lines.">
       On-time window
       <select id="onTimeWindow">
         <option value="5">±5 ms · God Mode</option>
@@ -2430,7 +2430,7 @@
       if ($("loop").checked && B) rect(x(A), 0, x(B) - x(A), h, "#8da6ff22");
       // Keep at least half of each grid interval available for early/late feedback.
       const windowMs = Number(windowSelect.value);
-      const toleranceMs = Math.min(windowMs, Math.floor((step / 4) * 10) / 10);
+      const toleranceMs = Math.min(windowMs, Math.floor(step * 0.4 * 10) / 10);
       if ($("windowLabel").hidden === timing) $("windowLabel").hidden = !timing;
       let held = new Set(),
         hint = "";
@@ -2478,7 +2478,7 @@
       const legend =
         style === "Timing"
           ? timing
-            ? `<span style="color:#ff747b">Early</span>　<b title="Measured from the nearest grid line, limited to a quarter of the grid interval">On time ±${toleranceMs} ms${toleranceMs < windowMs ? " (grid limit)" : ""}</b>　<span style="color:#80a5ff">Late</span>`
+            ? `<span style="color:#ff747b">Early</span>　<b title="Measured from the nearest grid line, limited to 40% of the grid interval">On time ±${toleranceMs} ms${toleranceMs < windowMs ? " (grid limit)" : ""}</b>　<span style="color:#80a5ff">Late</span>`
             : "Choose a grid to check timing"
           : style === "Velocity"
             ? "Soft <em></em> Strong"
