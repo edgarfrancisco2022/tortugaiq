@@ -1025,8 +1025,8 @@
     >
     <span class="feedback">
       <span class="viewToggles">
-        <button id="lanes" aria-pressed="true">Velocity + pedal</button>
-        <button id="keyboard" aria-pressed="true">Keys</button>
+        <button id="lanes" aria-pressed="false">Velocity + pedal</button>
+        <button id="keyboard" aria-pressed="false">Keys</button>
       </span>
       <span class="statsSlot">
         <span id="scoreBadge" class="level"></span>
@@ -1046,7 +1046,7 @@
     style="width: 100%"
     aria-label="Scroll timeline"
   />
-  <canvas id="keys"></canvas>
+  <canvas id="keys" hidden></canvas>
   <script>
     const $ = (id) => document.getElementById(id),
       now = () => performance.now(),
