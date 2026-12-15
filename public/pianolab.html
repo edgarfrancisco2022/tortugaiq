@@ -628,6 +628,7 @@
       gap: 6px;
       white-space: nowrap;
     }
+    .viewToggles { flex-wrap: wrap; }
     .statsSlot {
       container-type: inline-size;
       justify-content: center;
@@ -1027,6 +1028,7 @@
       <span class="viewToggles">
         <button id="lanes" aria-pressed="false">Velocity + pedal</button>
         <button id="keyboard" aria-pressed="false">Keys</button>
+        <button id="attacks" aria-pressed="false" title="Show only the start of each note. Click again to show note lengths.">Attacks only</button>
       </span>
       <span class="statsSlot">
         <span id="scoreBadge" class="level"></span>
@@ -2432,12 +2434,13 @@
       const windowMs = Number(windowSelect.value);
       const toleranceMs = Math.min(windowMs, Math.floor((step / 4) * 10) / 10);
       if ($("windowLabel").hidden === timing) $("windowLabel").hidden = !timing;
+      const attacksOnly = $("attacks").ariaPressed === "true";
       let held = new Set(),
         hint = "";
       for (let n of notes) {
         let { t, k, v } = n,
           a = x(t),
-          b = x(n.end ?? take.len),
+          b = attacksOnly ? a + 3 : x(n.end ?? take.len),
           dev = gridOffset(t, step);
         if (t <= pos && pos < (n.end ?? take.len)) held.add(k);
         if (b < 48 || a > w) continue;
@@ -2449,7 +2452,7 @@
             : "#d3dbe6";
         if (lanes) rect(a, h - 24 - v * 0.41, 4, v * 0.41, col);
         if (k < low || k > high) continue;
-        const width = Math.max(2, b - a - 1);
+        const width = attacksOnly ? 3 : Math.max(2, b - a - 1);
         rect(a, y(k) + 1, width, Math.max(1, dy - 2), col);
         if (
           mouse &&
@@ -2482,7 +2485,7 @@
             : "Choose a grid to check timing"
           : style === "Velocity"
             ? "Soft <em></em> Strong"
-            : "Uniform color · note length shows duration";
+            : attacksOnly ? "Uniform color · note starts" : "Uniform color · note length shows duration";
       updateStats(timing, step, toleranceMs);
       if (legend !== lastLegend) {
         $("info").innerHTML = legend;
@@ -2604,7 +2607,7 @@
       let focused = document.body.classList.toggle("focus");
       $("focusMode").textContent = focused ? "Exit focus" : "⛶ Focus";
     };
-    for (let id of ["keyboard", "lanes"])
+    for (let id of ["keyboard", "lanes", "attacks"])
       $(id).onclick = () => {
         $(id).ariaPressed = String($(id).ariaPressed !== "true");
         $("keys").hidden = $("keyboard").ariaPressed !== "true";
