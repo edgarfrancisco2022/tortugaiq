@@ -954,6 +954,7 @@
       </button></div>
     <span id="meanLevel" class="level"></span>
     <p id="levelNote"></p>
+    <p>We compare your mean distance with the limits in the On time presets. You earn the strictest level you qualify for. For example, a mean of 13 ms earns Professional (±15 ms). The window you select determines which individual notes count as on time. Changing it won’t change your level.</p>
     <p id="statsScope"></p>
     <span id="distribution" aria-hidden="true">
       <span style="background:#ff515c"></span>
@@ -963,7 +964,7 @@
     <p id="statsCounts"><span style="color:#ff8189"></span><span style="color:var(--mint)"></span><span style="color:#93b3ff"></span></p>
     <dl>
       <dt>Mean distance <span id="typical"></span></dt>
-      <dd>Your practice level uses the average distance from the nearest grid line. The selected window only changes which notes count as on time. A note 8 ms early and one 12 ms late average 10 ms.</dd>
+      <dd>For each note, we measure how many milliseconds before or after the nearest grid line it started. We add those distances and divide by the number of notes. If one note was 8 ms early and another was 12 ms late, the mean distance is (8 + 12) ÷ 2 = 10 ms.</dd>
       <dt><span id="spread" aria-live="polite"></span><label for="coverage" id="coverLabel">90% within</label></dt>
       <dd><input type="range" id="coverage" min="1" max="100" value="90" aria-label="Percentage of notes" />
         <span id="coverText"></span></dd>
