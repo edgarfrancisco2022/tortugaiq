@@ -646,11 +646,12 @@
     #statsButton:hover { border-color: var(--mint); }
     .level {
       display: inline-block;
-      color: #082925;
-      background: var(--mint);
-      border-radius: 5px;
-      padding: 2px 6px;
-      font-weight: 700;
+      color: #33230c;
+      background: linear-gradient(#ffdf9b, #f4bf60);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font: 700 12px/16px system-ui;
+      vertical-align: middle;
     }
     #levelNote { margin: 8px 0; }
     @media (min-width: 1300px) and (max-width: 1650px) {
@@ -658,25 +659,23 @@
       footer button, footer select { padding-inline: 5px; }
       footer #zoom { width: 76px; }
     }
-    @container (width < 405px) {
+    .statsSlot {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+    }
+    @container (width < 416px) {
       .statsPct { display: none; }
     }
-    @container (width >= 320px) {
-      .statsPrefix::after { content: " ·"; color: var(--mint); }
-    }
-    @container (width < 320px) {
-      .statsPrefix { display: none; }
-    }
-    @container (width < 270px) {
-      #statsButton { font-size: 11px; padding-inline: 4px; }
-      #statsButton .level { padding-inline: 4px; }
-    }
-    @container (width < 224px) {
+    @container (width < 330px) {
       .statsMean { display: none; }
     }
-    @container (width < 140px) {
-      #statsButton .level { display: none; }
-      .statsPrefix { display: inline; }
+    @container (width < 215px) {
+      #statsButton, #scoreBadge { font-size: 11px; padding-inline: 4px; }
+    }
+    @container (width < 175px) {
+      #scoreBadge { display: none; }
     }
     #stats { width: min(460px, 95vw); font-variant-numeric: tabular-nums; }
     #stats p, #stats dd { color: #b6c5d6; font-size: 13px; line-height: 1.5; }
@@ -1033,6 +1032,7 @@
     ><button id="keyboard" aria-pressed="true">Keys</button><i></i
     ><span class="feedback">
       <span class="statsSlot">
+        <span id="scoreBadge" class="level"></span>
         <button id="statsButton" hidden aria-haspopup="dialog" title="View timing statistics"></button>
       </span>
       <span id="info">Hover a note to inspect it</span>
@@ -2289,7 +2289,7 @@
       const index = meanLevelIndex(mean);
       const level = practiceLevels[index];
       const next = practiceLevels[index < 0 ? practiceLevels.length - 1 : index - 1];
-      const badge = level?.name ?? "Building accuracy";
+      const badge = level?.name ?? "Developing";
       // Avoid displaying an exact cutoff when the unrounded mean just missed it.
       const rounded = mean.toFixed(1);
       const average = (meanLevelIndex(+rounded) === index ? "" : ">") + rounded + " ms";
@@ -2303,8 +2303,9 @@
       $("common").textContent = peak === 1 ? "No repeats" :
         modes.length > 1 ? modes.length + " tied" : modes[0] + " ms";
       const scope = loop ? "Loop" : "Full take";
-      statsButton.innerHTML = `<span class="statsPrefix">${loop ? "Loop" : "Stats"}</span><span class="statsMean"> Mean ${average}</span> <span class="level"></span><span class="statsPct"> · ${pct}% on time</span> ›`;
-      statsButton.querySelector(".level").textContent = badge;
+      $("scoreBadge").textContent = badge;
+      $("scoreBadge").title = scope + " · Mean " + average;
+      statsButton.innerHTML = `${loop ? "Loop" : "Stats"}<span class="statsMean"> · Mean ${average}</span><span class="statsPct"> · ${pct}% on time</span> ›`;
       statsButton.title = `${scope} · Mean ${average} · ${badge} · ${pct}% on time`;
       statsButton.setAttribute("aria-label", statsButton.title + ". View timing stats");
       $("statsScope").textContent = scope + " · " + hits + " of " + n +
