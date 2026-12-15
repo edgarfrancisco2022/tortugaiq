@@ -615,24 +615,28 @@
       box-shadow: inset 0 0 0 1px #65e5c34d;
     }
     #stats #coverage { display: block; width: 100%; margin: 8px 0; }
-    .feedback { display: contents; }
-    .feedback:has(#statsButton:not([hidden])) {
-      display: flex;
-      flex: 1 1 255px;
+    .feedback {
+      display: grid;
+      flex: 0 0 100%;
+      grid-template-columns: 1fr minmax(0, calc(100% - 540px)) 1fr;
+      gap: 5px;
       align-items: center;
-      gap: 10px;
-      white-space: nowrap;
     }
-    .feedback:has(#statsButton:not([hidden])) #info {
-      flex: none;
-      width: auto;
+    .viewToggles, .statsSlot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       white-space: nowrap;
     }
     .statsSlot {
       container-type: inline-size;
-      flex: 1;
-      min-width: 56px;
-      text-align: right;
+      justify-content: center;
+    }
+    .feedback #info { grid-column: 3; justify-self: end; width: auto; }
+    @media (max-width: 640px) {
+      .feedback { grid-template-columns: auto 1fr; }
+      .statsSlot { justify-content: flex-end; }
+      .feedback #info { grid-column: 1 / -1; }
     }
     .statsSlot:has([hidden]) { display: none; }
     #statsButton {
@@ -655,17 +659,6 @@
       vertical-align: middle;
     }
     #levelNote { margin: 8px 0; }
-    @media (min-width: 1300px) and (max-width: 1650px) {
-      footer, footer label { gap: 4px; }
-      footer button, footer select { padding-inline: 5px; }
-      footer #zoom { width: 76px; }
-    }
-    .statsSlot {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 8px;
-    }
     @container (width < 416px) {
       .statsPct { display: none; }
     }
@@ -1029,9 +1022,11 @@
         <option value="88">88 keys</option>
       </select></label
     >
-    <button id="lanes" aria-pressed="true">Velocity + pedal</button
-    ><button id="keyboard" aria-pressed="true">Keys</button><i></i
-    ><span class="feedback">
+    <span class="feedback">
+      <span class="viewToggles">
+        <button id="lanes" aria-pressed="true">Velocity + pedal</button>
+        <button id="keyboard" aria-pressed="true">Keys</button>
+      </span>
       <span class="statsSlot">
         <span id="scoreBadge" class="level"></span>
         <button id="statsButton" hidden aria-haspopup="dialog" title="View timing statistics"></button>
