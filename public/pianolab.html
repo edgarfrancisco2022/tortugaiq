@@ -2563,16 +2563,9 @@
       if (mode !== "play") play();
     };
     roll.onwheel = (e) => {
+      if (!e.shiftKey) return;
       e.preventDefault();
-      if (e.shiftKey) {
-        shift += Math.sign(e.deltaY || e.deltaX);
-        return;
-      }
-      let t = point(e),
-        z = +$("zoom").value;
-      $("zoom").value = z - Math.sign(e.deltaY) * 0.4;
-      $("pan").max = take.len;
-      $("pan").value = t - (t - view) * 2 ** (z - $("zoom").value);
+      shift += Math.sign(e.deltaY || e.deltaX);
     };
     onkeydown = (e) => {
       if (
