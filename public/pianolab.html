@@ -2414,7 +2414,7 @@
           i += stride
         ) {
           const t = i * interval;
-          rect(Math.round(x(t)), 24, width, h, col);
+          if (g !== "Off") rect(Math.round(x(t)), 24, width, h, col);
           if (labels && i % labelEvery === 0)
             label(g === "Off" ? fmt(t) : "Bar " + (i + 1), x(t) + 6, 16);
         }
