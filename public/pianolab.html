@@ -758,10 +758,10 @@
     ><button id="play">▶︎ Play</button
     ><button id="stop" title="Stop and rewind (Esc)">■ Stop</button>
     <output id="clock"></output><time id="total"></time>
-    <small id="demoNote" hidden title="The pianist varies the tempo. Timing colors measure distance from a steady grid.">Waterfall · Bars 1–16 · 176 BPM avg.</small><i></i>
+    <small id="takeTiming" style="font-variant-numeric:tabular-nums;color:#a9bfd4"></small><i></i>
     <label><input type="checkbox" id="loop" />Loop</label>
     <label><input type="checkbox" id="metro" />Metronome</label
-    ><button id="metroSettings" aria-haspopup="dialog"></button
+    ><button id="metroSettings" title="Tempo and rhythm for the next recording" aria-haspopup="dialog"></button
     ><button id="speedButton" popovertarget="speeds">Speed 1× ▾</button>
     <aside id="speeds" popover aria-label="Playback speed">
       <div class="panelTitle"><strong>Playback speed</strong><button type="button" class="dismiss" aria-label="Close playback speed" title="Close">
@@ -840,7 +840,7 @@
         </svg>
       </button>
     </div>
-    <h4>Tempo · quarter notes per minute</h4>
+    <h4>Next recording · quarter notes per minute</h4>
     <div>
       <button id="minus">−</button
       ><input
@@ -869,6 +869,7 @@
       >
     </div>
     <small id="meterHint" style="display:block;white-space:normal"></small>
+    <small style="display:block;white-space:normal">Using an external metronome? Match its tempo and time signature to these settings. Your first note starts the grid.</small>
     <input type="hidden" id="meter" value="4/4" /><input
       type="hidden"
       id="pattern"
@@ -916,7 +917,7 @@
       <button id="calOpen">Calibrate timing</button
       ><small id="calLabel">Automatic</small>
     </div>
-    <small>Recorded takes keep their original tempo and meter.</small>
+    <small>Playback uses the take’s original tempo, meter and rhythm at your chosen speed.</small>
     <details>
       <summary>Piano and demo credits</summary>
       <a
@@ -1226,6 +1227,16 @@
         localStorage.setItem("pianoLab.onTimeWindow", windowSelect.value);
       } catch {}
     };
+    // A grid is a viewing preference, independent of the active or next take.
+    const gridSelect = $("grid");
+    try {
+      const saved = localStorage.getItem("pianoLab.grid");
+      if (Array.from(gridSelect.options).some(o => o.value === saved)) gridSelect.value = saved;
+    } catch {}
+    gridSelect.onchange = () => {
+      if (mode === "armed") waitingMessage();
+      try { localStorage.setItem("pianoLab.grid", gridSelect.value); } catch {}
+    };
     let selectedTake;
     function list() {
       $("manageTakes").disabled = !historyList.length || busy();
@@ -1246,16 +1257,24 @@
     function standardMeter(meter) {
       return Number.isInteger(Math.log2(Number(meter.split("/")[1])));
     }
-    function load(x, grid = x.grid ?? (x.free ? "Off" : standardMeter(x.meter) ? "1/16" : "Meter")) {
+    function load(x) {
       halt();
       selectedTake = x;
       take = { ...x };
+      // Supply missing playback fields from older files without changing saved data.
+      if (!validMeter(take.meter || "")) take.meter = "4/4";
+      if (!(take.bpm > 0)) take.bpm = 120;
+      if (!take.pattern) take.pattern = "X" + "x".repeat(parseInt(take.meter) - 1);
+      if (!take.sub) take.sub = 1;
+      // Previous imports used free without the rhythm and click presets saved by recordings.
+      if (x.free && x.rhythm == null && x.primary == null && x.click === false && x.sub === 1)
+        take.noFixedGrid = true;
       pos = A = B = shift = 0;
       dirty = true;
       $("loop").checked = false;
       $("zoom").value = x === sample ? 2 : 0;
       $("pan").value = 0;
-      $("grid").value = grid;
+      showTakeTiming();
       syncPanel();
       list();
     }
@@ -1429,7 +1448,6 @@
           x.events.some((e) => (e[1] & 240) === 144 && e[3]);
       halt();
       if (keep) {
-        x.grid = $("grid").value;
         x.len = Math.max(1, now() - start, x.events.at(-1)[0]);
         historyList.unshift(x);
         try {
@@ -1440,8 +1458,7 @@
         }
       }
       if (!keep) message("Recording cancelled");
-      if (keep) load(x);
-      else load(selectedTake, x.free ? $("grid").value : undefined);
+      load(keep ? x : selectedTake);
     }
     function receive({ data, timeStamp }) {
       if (testRun && (data[0] & 240) === 144 && data[2]) {
@@ -1688,14 +1705,6 @@
         if (!document.hidden && midi && !busy()) devices();
       });
     }
-    function updateGrid() {
-      if (!take.free || busy()) return;
-      take.bpm = clamp(+$("bpm").value, 20, 400);
-      if (validMeter($("meter").value))
-        take.meter = $("meter").value;
-      jump(pos);
-    }
-    $("meter").addEventListener("change", updateGrid);
     function unit() {
       return 240000 / (take.bpm * +take.meter.split("/")[1]);
     }
@@ -1857,7 +1866,6 @@
           " · " +
           new Date().toLocaleTimeString(),
         click,
-        free: !click,
         len: 0,
         events: [],
         bpm: clamp(+$("bpm").value, 20, 400),
@@ -1877,13 +1885,6 @@
       pos = A = B = 0;
       dirty = true;
       rate = 1;
-      if (click && $("grid").value !== "Meter") {
-        const d = Number(take.meter.split("/")[1]);
-        const selected = Number($("grid").value.slice(2));
-        if (!standardMeter(take.meter)) {
-          if (!selected || selected % d) $("grid").value = "Meter";
-        } else $("grid").value = "1/16";
-      }
       $("loop").checked = false;
       $("rec").textContent = "■ Finish";
       for (let id of [
@@ -1904,7 +1905,13 @@
       ])
         $(id).disabled = true;
       $("manageTakes").disabled = true;
-      message(click ? "Count-in" : "Waiting for first note…");
+      showTakeTiming();
+      if (click) message("Count-in");
+      else waitingMessage();
+    }
+    function waitingMessage() {
+      message("Waiting for first note… " +
+        (gridSelect.value === "Off" ? "Grid off" : "Grid set to " + take.bpm + " BPM · " + take.meter));
     }
     $("rec").onclick = record;
     $("meter").onchange = () => {
@@ -1919,7 +1926,6 @@
       if (t - lastTap > 150 && t - lastTap < 3000)
         $("bpm").value = Math.round(60000 / (t - lastTap));
       lastTap = t;
-      updateGrid();
     };
     function sound(f, t, v, d, hold = 0) {
       if (!v) return;
@@ -2021,6 +2027,7 @@
       pianoEvent(s & 15, k, v, on, t);
     }
     const end = () => ($("loop").checked && B ? B : take.len);
+    const clickEnabled = () => $("metro").checked && !take.noFixedGrid;
     function play() {
       if (busy()) return;
       if (mode === "play" || mode === "loading") return halt();
@@ -2045,9 +2052,9 @@
       audioStart = ctx.currentTime + 0.035;
       start =
         renderTime(audioStart) +
-        (output && !$("metro").checked ? 0 : outputDelay());
+        (output && !clickEnabled() ? 0 : outputDelay());
       index = 0;
-      beat = Math.ceil((pos * take.sub) / unit());
+      beat = Math.ceil((pos * take.sub) / unit() - 1e-8);
       let held = new Map();
       while (index < take.events.length && take.events[index][0] < pos) {
         let e = take.events[index++],
@@ -2079,7 +2086,7 @@
     function changeSpeed(value) {
       const changed = value !== playbackSpeed;
       playbackSpeed = value;
-      trigger.textContent = "Speed " + value + "× ▾";
+      showTakeTiming();
       for (const option of $("presets").children)
         option.ariaPressed = String(+option.value === value);
       menu.hidePopover();
@@ -2184,7 +2191,7 @@
         (ctx.currentTime - audioStart) * 1000 * rate + (playing ? origin : 0);
       const horizon = Math.min(limit, rendered + 85 * rate);
       const step = unit() / take.sub;
-      while ($("metro").checked && beat * step < horizon) {
+      while (clickEnabled() && beat * step < horizon) {
         if (beat * step >= rendered - 15 * rate) {
           const when =
             audioStart + (beat * step - (playing ? origin : 0)) / (rate * 1000);
@@ -2354,11 +2361,27 @@
         ")"
       );
     });
+    function showTakeTiming() {
+      const label = $("takeTiming"), sampleTake = selectedTake === sample;
+      const original = +take.bpm.toFixed(1);
+      const detail = take.noFixedGrid ? "Original MIDI timing · fixed grid unavailable"
+        : (sampleTake ? "Waterfall · Bars 1–16 · " : "Take · ") +
+          original + " BPM" + (sampleTake ? " avg." : "") + " · " + take.meter;
+      if (label.textContent !== detail) {
+        label.textContent = detail;
+        label.title = sampleTake ? "The pianist varies the tempo. Timing colors use a steady grid."
+          : "Original timing reference for this take";
+      }
+      if (label.hidden !== busy()) label.hidden = busy();
+      const effective = !busy() && !take.noFixedGrid && playbackSpeed !== 1
+        ? " · " + +(take.bpm * playbackSpeed).toFixed(1) + " BPM" : "";
+      const speedLabel = "Speed " + playbackSpeed + "×" + effective + " ▾";
+      if (trigger.textContent !== speedLabel) trigger.textContent = speedLabel;
+      gridSelect.disabled = !!take.noFixedGrid;
+    }
     function draw() {
       requestAnimationFrame(draw);
       if (dirty) parse();
-      const hideDemo = selectedTake !== sample || busy();
-      if ($("demoNote").hidden !== hideDemo) $("demoNote").hidden = hideDemo;
       $("clock").textContent = fmt(pos);
       $("total").textContent = "/ " + fmt(take.len);
       $("seek").max = take.len || 1;
@@ -2420,7 +2443,7 @@
       c.beginPath();
       c.rect(48, 0, w, h);
       c.clip();
-      let g = $("grid").value,
+      let g = take.noFixedGrid ? "Off" : gridSelect.value,
         step = g === "Meter" ? unit() : 240000 / take.bpm / (Number(g.slice(2)) || 1),
         bar = unit() * parseInt(take.meter);
       // Thin labels independently so crowded bars retain their downbeats.
@@ -2502,7 +2525,7 @@
         style === "Timing"
           ? timing
             ? `<span style="color:#ff747b">Early</span>　<b title="Measured from the nearest grid line, limited to a quarter of the grid interval">On time ±${toleranceMs} ms${toleranceMs < windowMs ? " (grid limit)" : ""}</b>　<span style="color:#80a5ff">Late</span>`
-            : "Choose a grid to check timing"
+            : take.noFixedGrid ? "Fixed timing analysis unavailable" : "Choose a grid to check timing"
           : style === "Velocity"
             ? "Soft <em></em> Strong"
             : "Uniform color · note length shows duration";
@@ -2972,15 +2995,17 @@
       $("vol").value = config.volume ?? "50";
     }
     $("metro").onchange = () => {
+      if (mode === "play") jump(pos);
       rememberMetro();
       summary();
     };
-    let previousMetro;
+    let previousMetro, resumePlayback;
     $("metroSettings").onclick = () => {
       if (busy()) return;
+      resumePlayback = mode === "play";
       halt();
       syncPanel();
-      previousMetro = { config: metroConfig(), bpm: take.bpm, meter: take.meter };
+      previousMetro = metroConfig();
       $("settings").returnValue = "";
       $("settings").showModal();
       $("settings").scrollTop = 0;
@@ -2991,21 +3016,16 @@
         rememberMetro();
         summary();
       } else {
-        applyMetro(previousMetro.config);
-        take.bpm = previousMetro.bpm;
-        take.meter = previousMetro.meter;
+        applyMetro(previousMetro);
         syncPanel();
       }
+      if (resumePlayback) play();
     };
     $("off").onclick = () => {
       $("metro").checked = false;
       $("settings").close("save");
     };
     $("done").onclick = () => {
-      if (take.meter === $("meter").value) {
-        take.pattern = $("pattern").value;
-        Object.assign(take, rhythmConfig());
-      }
       $("metro").checked = true;
       $("settings").close("save");
     };
@@ -3016,13 +3036,11 @@
     };
     function tempo(v) {
       $("bpm").value = clamp(Math.round(+v), 20, 400);
-      updateGrid();
       syncPanel();
     }
     $("bpm").onchange = () => {
       // Keep beat and rhythm buttons mounted while focus moves from BPM.
       $("bpm").value = clamp(Math.round(+$("bpm").value), 20, 400);
-      updateGrid();
       $("tempo").value = $("bpm").value;
       summary();
       if (previewTimer) listen();
@@ -3031,7 +3049,7 @@
     $("minus").onclick = () => tempo(+$("bpm").value - 1);
     $("plus").onclick = () => tempo(+$("bpm").value + 1);
     $("tap").addEventListener("click", syncPanel);
-    initMetro(historyList[0] || { ...sample, bpm: 100 });
+    initMetro({ ...sample, bpm: 100 });
     load(historyList[0] || sample);
     draw();
     // Read Standard MIDI Files locally. Only notes and sustain can reach playback.
@@ -3165,7 +3183,7 @@
         meter,
         pattern: "X" + "x".repeat(parseInt(meter) - 1),
         sub: 1,
-        free: variableGrid || bpm < 20 || bpm > 400,
+        noFixedGrid: variableGrid || bpm < 20 || bpm > 400,
         click: false,
       };
     }
@@ -3200,7 +3218,7 @@
       historyList = next;
       load(imported);
       message(
-        imported.free ? "Original timing · fixed grid off" : "MIDI imported",
+        imported.noFixedGrid ? "Original timing · fixed grid off" : "MIDI imported",
       );
     };
     $("save").onclick = () => {
