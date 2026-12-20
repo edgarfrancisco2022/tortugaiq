@@ -127,18 +127,43 @@
       width: 100%;
       margin: 4px 0;
     }
-    .pitchControls {
-      display: inline-flex;
-      white-space: nowrap;
-      align-items: center;
-      gap: 3px;
+    .rollFrame { position: relative; flex: 1 0 240px; min-height: 240px; }
+    .zoomRail, #resetView {
+      position: absolute;
+      bottom: 9px;
+      right: 9px;
+      background: #101722ed;
+      border: 1px solid #465263;
+      border-radius: 16px;
+      color: #edf5fb;
+      opacity: .64;
+      transition: opacity .15s;
     }
-    .pitchControls button { padding-inline: 7px; }
-    .pitchControls .pitchStep { min-width: 29px; font-size: 17px; line-height: 15px; }
+    .zoomRail {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font: 15px/1 system-ui;
+      padding: 0 7px;
+      height: 28px;
+    }
+    .timeRail { right: 43px; }
+    .pitchRail { bottom: 43px; flex-direction: column; width: 28px; height: auto; padding: 6px 0; }
+    .zoomRail input[type=range] {
+      margin: 0; width: clamp(68px, 9vw, 110px); height: 24px;
+      accent-color: var(--mint); cursor: pointer;
+    }
+    .zoomRail #pitchZoom {
+      writing-mode: vertical-lr; direction: rtl;
+      height: clamp(68px, min(13vh, 18vw), 110px); width: 24px;
+    }
+    #resetView { display: grid; place-items: center; padding: 0; width: 28px; height: 28px; min-height: 0; }
+    .rollFrame:has(.zoomRail:hover, #resetView:hover, .zoomRail:focus-within, #resetView:focus-visible)
+      :is(.zoomRail, #resetView) { opacity: 1; }
     #roll:focus-visible { outline: 1px solid var(--mint); }
     #roll {
       width: 100%;
-      height: max(220px, calc(100vh - 534px));
+      position: absolute; inset: 0; height: 100%;
       cursor: crosshair;
       touch-action: none;
       border-radius: 8px;
@@ -261,11 +286,6 @@
     }
     footer {
       padding: 0;
-    }
-    #roll {
-      flex: 1 0 240px;
-      min-height: 240px;
-      height: 0;
     }
     #pan,
     #seek {
@@ -1020,15 +1040,6 @@
       </select>
     </label>
     <label><input type="checkbox" checked id="follow" />Follow</label>
-    <label title="Horizontal zoom · Shift + Left or Right"
-      >Time<input type="range" min="0" max="10" step=".1" value="0" id="zoom" aria-label="Zoom timeline"
-    /></label>
-    <span class="pitchControls" role="group" aria-label="Pitch range">
-      <button class="pitchStep" id="pitchOut" aria-label="Zoom out vertically" title="Zoom out vertically (−)">−</button>
-      <button id="fitNotes" aria-pressed="true" title="Fit all notes (0)">Fit notes</button>
-      <button id="fullPiano" aria-pressed="false" title="Show A0 through C8">88 keys</button>
-      <button class="pitchStep" id="pitchIn" aria-label="Zoom in vertically" title="Zoom in vertically (+)">+</button>
-    </span>
     <span class="feedback">
       <span class="viewToggles">
         <button id="lanes" aria-pressed="false">Velocity + pedal</button>
@@ -1041,7 +1052,18 @@
     </span>
   </footer>
   <aside id="readout"></aside>
-  <canvas id="roll" tabindex="0" aria-label="Piano roll. Arrow keys to pan, plus and minus to zoom pitch, Shift and left or right to zoom time, zero to fit notes."></canvas>
+  <div class="rollFrame">
+    <canvas id="roll" tabindex="0" aria-label="Piano roll. Arrow keys to pan, plus and minus to zoom pitch, Shift and left or right to zoom time, zero to reset the view."></canvas>
+    <label class="zoomRail pitchRail" title="Zoom vertically">
+      +<input id="pitchZoom" aria-label="Vertical zoom" aria-orientation="vertical" type="range" min="-100" max="100" value="0">−
+    </label>
+    <label class="zoomRail timeRail" title="Zoom horizontally">
+      −<input id="zoom" aria-label="Horizontal zoom" type="range" min="-100" max="100" value="0">+
+    </label>
+    <button id="resetView" title="Reset both zoom levels (0)" aria-label="Reset grid view">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+    </button>
+  </div>
   <input
     type="range"
     id="pan"
@@ -1266,11 +1288,9 @@
       if (x.free && x.rhythm == null && x.primary == null && x.click === false && x.sub === 1)
         take.noFixedGrid = true;
       pos = A = B = 0;
-      resetPitch();
+      newView();
       dirty = true;
       $("loop").checked = false;
-      $("zoom").value = x === sample ? 2 : 0;
-      $("pan").value = 0;
       showTakeTiming();
       syncPanel();
       list();
@@ -1854,8 +1874,7 @@
       halt();
       if (!validMeter($("meter").value))
         return message("Use a meter such as 3/4 or 6/8");
-      resetPitch();
-      if (selectedTake === sample) $("zoom").value = 0;
+      newView();
       let click = $("metro").checked;
       take = {
         name:
@@ -2388,7 +2407,14 @@
         c = canvas(roll);
       let len = Math.max(take.len, busy() ? 4800 : 1),
         min = Math.min(0, take.events[0]?.[0] || 0);
-      span = (len - min) / 2 ** +$("zoom").value;
+      const duration = len - min;
+      const nextSpan = timeSpan(w, duration);
+      if (anchorTime) {
+        $("pan").max = Math.max(0, duration - nextSpan);
+        $("pan").value = anchorTime.t - min - anchorTime.ratio * nextSpan;
+        anchorTime = null;
+      }
+      span = nextSpan;
       $("pan").max = Math.max(0, len - min - span);
       view = min + +$("pan").value;
       if (
@@ -2421,15 +2447,16 @@
       }
       floorKey = Math.min(21, l);
       ceilingKey = Math.max(108, u);
-      const rows = pitchMode === "full" ? 88 : pitchMode === "manual"
-        ? pitchRows : Math.min(ceilingKey - floorKey + 1, Math.max(18, u - l + 5));
-      low = pitchMode === "full" ? 21 : pitchMode === "manual"
-        ? pitchLow : clamp(Math.round((l + u + 1 - rows) / 2), floorKey, ceilingKey - rows + 1);
-      high = low + rows - 1;
       let lanes =
         !document.body.classList.contains("focus") &&
         $("lanes").ariaPressed === "true";
       pitchHeight = h - (lanes ? 112 : 28);
+      const available = ceilingKey - floorKey + 1;
+      // Leave space around the outer pitches and keep repeated notes readable.
+      fitRows = Math.min(available, Math.max(clamp(Math.ceil(pitchHeight / 24), 16, 30), u - l + 7));
+      const rows = Math.round(scaleView(fitRows, 6, available, +$("pitchZoom").value));
+      low = clamp(Math.round((pitchCenter ?? (l + u + 1) / 2) - rows / 2), floorKey, ceilingKey - rows + 1);
+      high = low + rows - 1;
       let dy = pitchHeight / rows,
         y = (k) => 28 + (high - k) * dy;
       c.font = "11px monospace";
@@ -2554,32 +2581,44 @@
         0,
         take.len,
       );
-    let pitchMode = "fit", pitchRows, pitchLow, pitchHeight, floorKey, ceilingKey;
+    let fitRows, pitchCenter, pitchHeight, floorKey, ceilingKey, anchorTime;
     let pitchDrag, wheelRemainder = 0, zoomRemainder = 0;
-    function setPitchMode(mode) {
-      pitchMode = mode;
-      $("fitNotes").ariaPressed = String(mode === "fit");
-      $("fullPiano").ariaPressed = String(mode === "full");
+    function scaleView(fit, close, far, value) {
+      return fit * ((value < 0 ? far : close) / fit) ** (Math.abs(value) / 100);
     }
-    function resetPitch(mode = pitchMode === "full" ? "full" : "fit") {
+    function timeSpan(width, duration) {
+      const bars = clamp(Math.round((width - 48) / 420), 1, 4);
+      const target = take.noFixedGrid ? bars * 2000 : bars * unit() * parseInt(take.meter);
+      const fit = Math.min(duration, clamp(target, 1600, 9000));
+      return scaleView(fit, Math.min(300, fit), Math.max(duration, fit * 2), +$("zoom").value);
+    }
+    function resetPitch() {
       wheelRemainder = zoomRemainder = 0;
-      setPitchMode(mode);
+      $("pitchZoom").value = 0;
+      pitchCenter = null;
+    }
+    function newView() {
+      resetPitch();
+      $("zoom").value = $("pan").value = 0;
+      anchorTime = null;
     }
     function movePitch(bottom, rows) {
       const next = clamp(Math.round(bottom), floorKey, ceilingKey - rows + 1);
-      if (next === low && rows === high - low + 1) return;
-      low = pitchLow = next;
-      pitchRows = rows;
+      if (next === low) return;
+      low = next;
       high = low + rows - 1;
-      setPitchMode(low === 21 && rows === 88 ? "full" : "manual");
+      pitchCenter = low + rows / 2;
     }
     function scrollPitch(amount) {
       movePitch(low + amount, high - low + 1);
     }
     function zoomPitch(direction, anchor = 0.5) {
+      const slider = $("pitchZoom"), before = +slider.value;
+      slider.value = before + direction * 10;
+      if (+slider.value === before) return;
       const rows = high - low + 1;
-      const next = clamp(Math.round(rows * 2 ** (-direction / 4)), 6, ceilingKey - floorKey + 1);
-      movePitch(low + (rows - next) * anchor, next);
+      const next = Math.round(scaleView(fitRows, 6, ceilingKey - floorKey + 1, +slider.value));
+      pitchCenter = low + rows * anchor + next * (0.5 - anchor);
     }
     function panTime(fraction) {
       const pan = $("pan");
@@ -2588,19 +2627,25 @@
       pan.value = before + fraction * span;
       if (+pan.value !== before && mode !== "idle") $("follow").checked = false;
     }
-    function zoomTime(direction) {
-      const zoom = $("zoom"), pan = $("pan"), old = +zoom.value;
-      zoom.value = old + direction * 0.5;
-      const next = span * 2 ** (old - +zoom.value);
-      const anchor = pos >= view && pos < view + span ? (pos - view) / span : 0.5;
-      pan.max = Math.max(0, +pan.max + span - next);
-      pan.value = +pan.value + (span - next) * anchor;
-      span = next;
+    function anchorZoom() {
+      const visible = pos >= view && pos < view + span;
+      anchorTime = visible ? { t: pos, ratio: (pos - view) / span }
+        : { t: view + span / 2, ratio: 0.5 };
     }
-    $("fitNotes").onclick = () => resetPitch("fit");
-    $("fullPiano").onclick = () => resetPitch("full");
-    $("pitchIn").onclick = () => zoomPitch(1);
-    $("pitchOut").onclick = () => zoomPitch(-1);
+    function zoomTime(direction) {
+      $("zoom").value = +$("zoom").value + direction * 10;
+      anchorZoom();
+    }
+    function resetView() {
+      resetPitch();
+      $("zoom").value = 0;
+      anchorZoom();
+    }
+    $("zoom").oninput = anchorZoom;
+    $("pitchZoom").oninput = () => {
+      if (+$("pitchZoom").value === 0) resetPitch();
+    };
+    $("resetView").onclick = resetView;
     roll.onpointerdown = (e) => {
       if (e.offsetX < 48) {
         roll.setPointerCapture(e.pointerId);
@@ -2640,7 +2685,7 @@
     };
     roll.onpointerleave = () => (mouse = null);
     roll.ondblclick = (e) => {
-      if (e.offsetX < 48) return resetPitch("fit");
+      if (e.offsetX < 48) return resetPitch();
       if (mode !== "play") play();
     };
     roll.onwheel = (e) => {
@@ -2678,7 +2723,7 @@
         ArrowDown: () => scrollPitch(-1),
         ArrowLeft: () => e.shiftKey ? zoomTime(-1) : panTime(-0.1),
         ArrowRight: () => e.shiftKey ? zoomTime(1) : panTime(0.1),
-        "0": () => resetPitch("fit"),
+        "0": resetView,
       }[e.key];
       const direction = ["+", "="].includes(e.key) ? 1 : ["-", "_"].includes(e.key) ? -1 : 0;
       if (navigate || direction) {
