@@ -1231,7 +1231,7 @@
         ),
       );
     }
-    function load(x) {
+    function load(x, grid = x.grid ?? (x.free ? "Off" : "1/16")) {
       halt();
       selectedTake = x;
       take = { ...x };
@@ -1240,7 +1240,7 @@
       $("loop").checked = false;
       $("zoom").value = x === sample ? 2 : 0;
       $("pan").value = 0;
-      $("grid").value = x.free ? "Off" : "1/16";
+      $("grid").value = grid;
       syncPanel();
       list();
     }
@@ -1414,6 +1414,7 @@
           x.events.some((e) => (e[1] & 240) === 144 && e[3]);
       halt();
       if (keep) {
+        if (x.free) x.grid = $("grid").value;
         x.len = Math.max(1, now() - start, x.events.at(-1)[0]);
         historyList.unshift(x);
         try {
@@ -1424,7 +1425,8 @@
         }
       }
       if (!keep) message("Recording cancelled");
-      load(keep ? x : selectedTake);
+      if (keep) load(x);
+      else load(selectedTake, x.free ? $("grid").value : undefined);
     }
     function receive({ data, timeStamp }) {
       if (testRun && (data[0] & 240) === 144 && data[2]) {
@@ -1860,7 +1862,7 @@
       pos = A = B = 0;
       dirty = true;
       rate = 1;
-      $("grid").value = click ? "1/16" : "Off";
+      if (click) $("grid").value = "1/16";
       $("loop").checked = false;
       $("rec").textContent = "■ Finish";
       for (let id of [
