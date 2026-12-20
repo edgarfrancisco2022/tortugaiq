@@ -134,11 +134,6 @@
       touch-action: none;
       border-radius: 8px;
     }
-    #keys {
-      width: 100%;
-      height: 78px;
-      touch-action: none;
-    }
     footer {
       padding: 9px 0;
     }
@@ -263,9 +258,6 @@
       min-height: 240px;
       height: 0;
     }
-    #keys {
-      height: 54px;
-    }
     #pan,
     #seek {
       height: 12px;
@@ -353,7 +345,6 @@
     }
     .focus header,
     .focus footer,
-    .focus #keys,
     .focus .extra,
     .focus #total,
     [hidden] {
@@ -1035,7 +1026,6 @@
     <span class="feedback">
       <span class="viewToggles">
         <button id="lanes" aria-pressed="false">Velocity + pedal</button>
-        <button id="keyboard" aria-pressed="false">Keys</button>
       </span>
       <span class="statsSlot">
         <span id="scoreBadge" class="level"></span>
@@ -1055,7 +1045,6 @@
     style="width: 100%"
     aria-label="Scroll timeline"
   />
-  <canvas id="keys" hidden></canvas>
   <script>
     const $ = (id) => document.getElementById(id),
       now = () => performance.now(),
@@ -2234,7 +2223,6 @@
       low,
       high;
     const roll = $("roll"),
-      keys = $("keys"),
       black = (k) => [1, 3, 6, 8, 10].includes(k % 12);
     function canvas(el) {
       let r = devicePixelRatio,
@@ -2480,14 +2468,12 @@
       const windowMs = Number(windowSelect.value);
       const toleranceMs = Math.min(windowMs, Math.floor((step / 4) * 10) / 10);
       if ($("windowLabel").hidden === timing) $("windowLabel").hidden = !timing;
-      let held = new Set(),
-        hint = "";
+      let hint = "";
       for (let n of notes) {
         let { t, k, v } = n,
           a = x(t),
           b = x(n.end ?? take.len),
           dev = gridOffset(t, step);
-        if (t <= pos && pos < (n.end ?? take.len)) held.add(k);
         if (b < 48 || a > w) continue;
         const state = timingState(dev, toleranceMs);
         const col = timing
@@ -2552,31 +2538,6 @@
       c.restore();
       if (lanes) label("VEL", 8, h - 46);
       if (lanes) label("PED", 8, h - 8);
-      if (!keys.clientWidth) return;
-      c = canvas(keys);
-      c.scale(1, keys.clientHeight / 78);
-      let first = Math.floor(low / 12) * 12,
-        last = Math.min(127, Math.ceil((high + 1) / 12) * 12 - 1),
-        white = [];
-      for (let k = first; k <= last; k++) if (!black(k)) white.push(k);
-      let size = w / white.length;
-      white.forEach((k, j) => {
-        rect(size * j, 0, size - 1, 76, held.has(k) ? "#65e5c3" : "#dae0e8");
-        if (k % 12 === 0) {
-          c.fillStyle = "#465260";
-          c.fillText(nameOf(k), size * j + 3, 69);
-        }
-      });
-      white.forEach((k, j) => {
-        if (black(k + 1) && k < last)
-          rect(
-            size * (j + 0.69),
-            0,
-            size * 0.62,
-            47,
-            held.has(k + 1) ? "#27b894" : "#161b22",
-          );
-      });
     }
     const point = (e) =>
       clamp(
@@ -2652,11 +2613,9 @@
       let focused = document.body.classList.toggle("focus");
       $("focusMode").textContent = focused ? "Exit focus" : "⛶ Focus";
     };
-    for (let id of ["keyboard", "lanes"])
-      $(id).onclick = () => {
-        $(id).ariaPressed = String($(id).ariaPressed !== "true");
-        $("keys").hidden = $("keyboard").ariaPressed !== "true";
-      };
+    $("lanes").onclick = () => {
+      $("lanes").ariaPressed = String($("lanes").ariaPressed !== "true");
+    };
     for (let n = 1; n <= 32; n++) $("numerator").add(new Option(n, n));
     for (let d of denominators) $("denominator").add(new Option(d, d));
     // Durations in fractions of a quarter-note model. Negative values are rests.
