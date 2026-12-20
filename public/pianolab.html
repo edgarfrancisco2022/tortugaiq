@@ -868,6 +868,7 @@
         </select></label
       >
     </div>
+    <small id="meterHint" style="display:block;white-space:normal"></small>
     <input type="hidden" id="meter" value="4/4" /><input
       type="hidden"
       id="pattern"
@@ -977,6 +978,7 @@
     <label
       >Grid<select id="grid">
         <option>Off</option>
+        <option value="Meter">Follow meter</option>
         <optgroup label="Straight">
           <option>1/2</option>
           <option>1/4</option>
@@ -991,6 +993,10 @@
           <option>1/12</option>
           <option>1/24</option>
           <option>1/48</option>
+        </optgroup>
+        <optgroup label="Ninths">
+          <option>1/9</option>
+          <option>1/18</option>
         </optgroup>
       </select></label
     >
@@ -1231,7 +1237,16 @@
         ),
       );
     }
-    function load(x, grid = x.grid ?? (x.free ? "Off" : "1/16")) {
+    const denominators = [1, 2, 3, 4, 6, 8, 9, 12, 16, 32];
+    function validMeter(meter) {
+      const [n, d] = meter.split("/").map(Number);
+      return Number.isInteger(n) && n >= 1 && n <= 32 &&
+        denominators.includes(d) && meter === n + "/" + d;
+    }
+    function standardMeter(meter) {
+      return Number.isInteger(Math.log2(Number(meter.split("/")[1])));
+    }
+    function load(x, grid = x.grid ?? (x.free ? "Off" : standardMeter(x.meter) ? "1/16" : "Meter")) {
       halt();
       selectedTake = x;
       take = { ...x };
@@ -1414,7 +1429,7 @@
           x.events.some((e) => (e[1] & 240) === 144 && e[3]);
       halt();
       if (keep) {
-        if (x.free) x.grid = $("grid").value;
+        x.grid = $("grid").value;
         x.len = Math.max(1, now() - start, x.events.at(-1)[0]);
         historyList.unshift(x);
         try {
@@ -1676,7 +1691,7 @@
     function updateGrid() {
       if (!take.free || busy()) return;
       take.bpm = clamp(+$("bpm").value, 20, 400);
-      if (/^[1-9]\d?\/(1|2|4|8|16|32)$/.test($("meter").value))
+      if (validMeter($("meter").value))
         take.meter = $("meter").value;
       jump(pos);
     }
@@ -1831,7 +1846,7 @@
           if (input && !busy()) record();
         });
       halt();
-      if (!/^([1-9]|[12]\d|3[0-2])\/(1|2|4|8|16|32)$/.test($("meter").value))
+      if (!validMeter($("meter").value))
         return message("Use a meter such as 3/4 or 6/8");
       if (selectedTake === sample) $("zoom").value = 0;
       let click = $("metro").checked;
@@ -1862,7 +1877,13 @@
       pos = A = B = 0;
       dirty = true;
       rate = 1;
-      if (click) $("grid").value = "1/16";
+      if (click && $("grid").value !== "Meter") {
+        const d = Number(take.meter.split("/")[1]);
+        const selected = Number($("grid").value.slice(2));
+        if (!standardMeter(take.meter)) {
+          if (!selected || selected % d) $("grid").value = "Meter";
+        } else $("grid").value = "1/16";
+      }
       $("loop").checked = false;
       $("rec").textContent = "■ Finish";
       for (let id of [
@@ -2400,7 +2421,7 @@
       c.rect(48, 0, w, h);
       c.clip();
       let g = $("grid").value,
-        step = 240000 / take.bpm / (Number(g.slice(2)) || 1),
+        step = g === "Meter" ? unit() : 240000 / take.bpm / (Number(g.slice(2)) || 1),
         bar = unit() * parseInt(take.meter);
       // Thin labels independently so crowded bars retain their downbeats.
       function lines(interval, col, width, labels = false) {
@@ -2612,7 +2633,7 @@
         $("keys").hidden = $("keyboard").ariaPressed !== "true";
       };
     for (let n = 1; n <= 32; n++) $("numerator").add(new Option(n, n));
-    for (let d of [1, 2, 4, 8, 16, 32]) $("denominator").add(new Option(d, d));
+    for (let d of denominators) $("denominator").add(new Option(d, d));
     // Durations in fractions of a quarter-note model. Negative values are rests.
     // The same durations determine the engraving and the click offsets.
     const patterns = [
@@ -2872,6 +2893,14 @@
     }
     $("listen").onclick = () => (previewTimer ? stopPreview() : listen());
     function summary() {
+      const [n, d] = $("meter").value.split("/");
+      const ms = 240000 / (+$("bpm").value * +d);
+      $("meterHint").textContent = n + " units per bar · 1/" + d +
+        " of a whole note each · " + +ms.toFixed(1) + " ms per unit · " +
+        +(ms * n / 1000).toFixed(3) + " s per bar. " +
+        (standardMeter($("meter").value)
+          ? "Choose Follow meter for one grid line per unit."
+          : "Follow meter aligns the grid to these units. MIDI exports store this meter as text.");
       $("metroSettings").textContent =
         $("bpm").value +
         " BPM · " +
@@ -3072,6 +3101,13 @@
               );
               timeline.push([tick, 1, n + "/" + 2 ** power]);
               pos += 2;
+            } else if (type === 1 && length <= 24) {
+              const text = new TextDecoder().decode(bytes.subarray(pos, pos + length));
+              const prefix = "PianoLab meter ";
+              const meterText = text.slice(prefix.length);
+              if (text.startsWith(prefix) && validMeter(meterText))
+                timeline.push([tick, 1, meterText]);
+              pos += length;
             } else pos += length;
             if (type === 47) break;
           } else {
@@ -3189,15 +3225,14 @@
         tempo >> 16,
         (tempo >> 8) & 255,
         tempo & 255,
-        0,
-        255,
-        88,
-        4,
-        n,
-        Math.log2(d),
-        24,
-        8,
       );
+      // MIDI time signature events encode the denominator as a power of two.
+      if (standardMeter(take.meter)) {
+        track.push(0, 255, 88, 4, n, Math.log2(d), 24, 8);
+      } else {
+        const tag = new TextEncoder().encode("PianoLab meter " + take.meter);
+        track.push(0, 255, 1, tag.length, ...tag);
+      }
       for (let [t, ...data] of take.events) {
         delta(t);
         track.push(...data);
