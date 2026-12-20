@@ -127,6 +127,15 @@
       width: 100%;
       margin: 4px 0;
     }
+    .pitchControls {
+      display: inline-flex;
+      white-space: nowrap;
+      align-items: center;
+      gap: 3px;
+    }
+    .pitchControls button { padding-inline: 7px; }
+    .pitchControls .pitchStep { min-width: 29px; font-size: 17px; line-height: 15px; }
+    #roll:focus-visible { outline: 1px solid var(--mint); }
     #roll {
       width: 100%;
       height: max(220px, calc(100vh - 534px));
@@ -1011,18 +1020,15 @@
       </select>
     </label>
     <label><input type="checkbox" checked id="follow" />Follow</label>
-    <label
-      >Zoom<input type="range" min="0" max="10" step=".1" value="0" id="zoom"
+    <label title="Horizontal zoom · Shift + Left or Right"
+      >Time<input type="range" min="0" max="10" step=".1" value="0" id="zoom" aria-label="Zoom timeline"
     /></label>
-    <label
-      >Range<select id="range">
-        <option value="0">Fit notes</option>
-        <option value="12">1 octave</option>
-        <option value="24">2 octaves</option>
-        <option value="48">4 octaves</option>
-        <option value="88">88 keys</option>
-      </select></label
-    >
+    <span class="pitchControls" role="group" aria-label="Pitch range">
+      <button class="pitchStep" id="pitchOut" aria-label="Zoom out vertically" title="Zoom out vertically (−)">−</button>
+      <button id="fitNotes" aria-pressed="true" title="Fit all notes (0)">Fit notes</button>
+      <button id="fullPiano" aria-pressed="false" title="Show A0 through C8">88 keys</button>
+      <button class="pitchStep" id="pitchIn" aria-label="Zoom in vertically" title="Zoom in vertically (+)">+</button>
+    </span>
     <span class="feedback">
       <span class="viewToggles">
         <button id="lanes" aria-pressed="false">Velocity + pedal</button>
@@ -1035,7 +1041,7 @@
     </span>
   </footer>
   <aside id="readout"></aside>
-  <canvas id="roll"></canvas>
+  <canvas id="roll" tabindex="0" aria-label="Piano roll. Arrow keys to pan, plus and minus to zoom pitch, Shift and left or right to zoom time, zero to fit notes."></canvas>
   <input
     type="range"
     id="pan"
@@ -1197,8 +1203,7 @@
       beat = 0,
       notes = [],
       pedals = [],
-      dirty = true,
-      shift = 0;
+      dirty = true;
     const busy = () => ["armed", "record"].includes(mode),
       message = (s) => ($("status").textContent = s),
       fmt = (t) => new Date(Math.max(0, t)).toISOString().slice(14, 23);
@@ -1260,7 +1265,8 @@
       // Previous imports used free without the rhythm and click presets saved by recordings.
       if (x.free && x.rhythm == null && x.primary == null && x.click === false && x.sub === 1)
         take.noFixedGrid = true;
-      pos = A = B = shift = 0;
+      pos = A = B = 0;
+      resetPitch();
       dirty = true;
       $("loop").checked = false;
       $("zoom").value = x === sample ? 2 : 0;
@@ -1848,6 +1854,7 @@
       halt();
       if (!validMeter($("meter").value))
         return message("Use a meter such as 3/4 or 6/8");
+      resetPitch();
       if (selectedTake === sample) $("zoom").value = 0;
       let click = $("metro").checked;
       take = {
@@ -2412,16 +2419,18 @@
         l = 54;
         u = 72;
       }
-      let rows = +$("range").value || Math.max(18, u - l + 5);
-      low =
-        rows === 88
-          ? 21
-          : clamp(Math.round((l + u - rows) / 2) + shift, 0, 128 - rows);
+      floorKey = Math.min(21, l);
+      ceilingKey = Math.max(108, u);
+      const rows = pitchMode === "full" ? 88 : pitchMode === "manual"
+        ? pitchRows : Math.min(ceilingKey - floorKey + 1, Math.max(18, u - l + 5));
+      low = pitchMode === "full" ? 21 : pitchMode === "manual"
+        ? pitchLow : clamp(Math.round((l + u + 1 - rows) / 2), floorKey, ceilingKey - rows + 1);
       high = low + rows - 1;
       let lanes =
         !document.body.classList.contains("focus") &&
         $("lanes").ariaPressed === "true";
-      let dy = (h - (lanes ? 112 : 28)) / rows,
+      pitchHeight = h - (lanes ? 112 : 28);
+      let dy = pitchHeight / rows,
         y = (k) => 28 + (high - k) * dy;
       c.font = "11px monospace";
       rect(0, 0, w, h, "#171d26");
@@ -2545,7 +2554,59 @@
         0,
         take.len,
       );
+    let pitchMode = "fit", pitchRows, pitchLow, pitchHeight, floorKey, ceilingKey;
+    let pitchDrag, wheelRemainder = 0, zoomRemainder = 0;
+    function setPitchMode(mode) {
+      pitchMode = mode;
+      $("fitNotes").ariaPressed = String(mode === "fit");
+      $("fullPiano").ariaPressed = String(mode === "full");
+    }
+    function resetPitch(mode = pitchMode === "full" ? "full" : "fit") {
+      wheelRemainder = zoomRemainder = 0;
+      setPitchMode(mode);
+    }
+    function movePitch(bottom, rows) {
+      const next = clamp(Math.round(bottom), floorKey, ceilingKey - rows + 1);
+      if (next === low && rows === high - low + 1) return;
+      low = pitchLow = next;
+      pitchRows = rows;
+      high = low + rows - 1;
+      setPitchMode(low === 21 && rows === 88 ? "full" : "manual");
+    }
+    function scrollPitch(amount) {
+      movePitch(low + amount, high - low + 1);
+    }
+    function zoomPitch(direction, anchor = 0.5) {
+      const rows = high - low + 1;
+      const next = clamp(Math.round(rows * 2 ** (-direction / 4)), 6, ceilingKey - floorKey + 1);
+      movePitch(low + (rows - next) * anchor, next);
+    }
+    function panTime(fraction) {
+      const pan = $("pan");
+      if (!+pan.max) return;
+      const before = +pan.value;
+      pan.value = before + fraction * span;
+      if (+pan.value !== before && mode !== "idle") $("follow").checked = false;
+    }
+    function zoomTime(direction) {
+      const zoom = $("zoom"), pan = $("pan"), old = +zoom.value;
+      zoom.value = old + direction * 0.5;
+      const next = span * 2 ** (old - +zoom.value);
+      const anchor = pos >= view && pos < view + span ? (pos - view) / span : 0.5;
+      pan.max = Math.max(0, +pan.max + span - next);
+      pan.value = +pan.value + (span - next) * anchor;
+      span = next;
+    }
+    $("fitNotes").onclick = () => resetPitch("fit");
+    $("fullPiano").onclick = () => resetPitch("full");
+    $("pitchIn").onclick = () => zoomPitch(1);
+    $("pitchOut").onclick = () => zoomPitch(-1);
     roll.onpointerdown = (e) => {
+      if (e.offsetX < 48) {
+        roll.setPointerCapture(e.pointerId);
+        pitchDrag = { y: e.clientY, low, rows: high - low + 1 };
+        return;
+      }
       if (!busy()) {
         roll.setPointerCapture(e.pointerId);
         drag = point(e);
@@ -2554,6 +2615,11 @@
       }
     };
     roll.onpointermove = (e) => {
+      roll.style.cursor = pitchDrag ? "grabbing" : e.offsetX < 48 ? "grab" : "crosshair";
+      if (pitchDrag) {
+        movePitch(pitchDrag.low + (e.clientY - pitchDrag.y) * pitchDrag.rows / pitchHeight, pitchDrag.rows);
+        return;
+      }
       mouse = [e.offsetX, e.offsetY];
       if (drag != null && Math.abs(point(e) - drag) > span * 0.006) {
         A = Math.min(drag, point(e));
@@ -2561,20 +2627,41 @@
         $("loop").checked = true;
       }
     };
+    roll.onlostpointercapture = () => {
+      pitchDrag = drag = null;
+      roll.style.cursor = "crosshair";
+    };
     roll.onpointerup = (e) => {
+      if (pitchDrag) return;
       if (drag != null) {
         jump(B ? A : point(e));
         drag = null;
       }
     };
     roll.onpointerleave = () => (mouse = null);
-    roll.ondblclick = () => {
+    roll.ondblclick = (e) => {
+      if (e.offsetX < 48) return resetPitch("fit");
       if (mode !== "play") play();
     };
     roll.onwheel = (e) => {
-      if (!e.shiftKey) return;
+      if (e.ctrlKey || e.metaKey || drag != null || pitchDrag) return;
       e.preventDefault();
-      shift += Math.sign(e.deltaY || e.deltaX);
+      const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pitchHeight : 1;
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const pixels = (horizontal ? e.deltaX : e.deltaY) * scale;
+      if (e.altKey) {
+        zoomRemainder -= pixels / 80;
+        const steps = Math.trunc(zoomRemainder);
+        zoomRemainder -= steps;
+        if (steps) zoomPitch(clamp(steps, -3, 3), clamp(1 - (e.offsetY - 28) / pitchHeight, 0, 1));
+      } else if (e.shiftKey || horizontal) {
+        panTime(pixels / Math.max(1, roll.clientWidth - 48));
+      } else {
+        wheelRemainder -= pixels / 32;
+        const rows = Math.trunc(wheelRemainder);
+        wheelRemainder -= rows;
+        if (rows) scrollPitch(rows);
+      }
     };
     onkeydown = (e) => {
       if (
@@ -2585,13 +2672,22 @@
         return;
       if ((e.target === trigger || e.target === statsButton) && ["Enter", " "].includes(e.key)) return;
       if (e.key === "Escape") return $("stop").click();
-      if (
-        e.repeat ||
-        e.ctrlKey ||
-        e.metaKey ||
-        /INPUT|SELECT/.test(e.target.tagName)
-      )
+      if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      const navigate = {
+        ArrowUp: () => scrollPitch(1),
+        ArrowDown: () => scrollPitch(-1),
+        ArrowLeft: () => e.shiftKey ? zoomTime(-1) : panTime(-0.1),
+        ArrowRight: () => e.shiftKey ? zoomTime(1) : panTime(0.1),
+        "0": () => resetPitch("fit"),
+      }[e.key];
+      const direction = ["+", "="].includes(e.key) ? 1 : ["-", "_"].includes(e.key) ? -1 : 0;
+      if (navigate || direction) {
+        e.preventDefault();
+        if (navigate) navigate();
+        else zoomPitch(direction);
         return;
+      }
+      if (e.repeat) return;
       let action = {
         f: () => $("focusMode").click(),
         r: record,
