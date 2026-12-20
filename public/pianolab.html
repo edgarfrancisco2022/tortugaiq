@@ -868,8 +868,10 @@
         </select></label
       >
     </div>
-    <small id="meterHint" style="display:block;white-space:normal"></small>
-    <small style="display:block;white-space:normal">Using an external metronome? Match its tempo and time signature to these settings. Your first note starts the grid.</small>
+    <small style="display:block;white-space:normal;line-height:1.45;margin-top:6px">
+      Using an <strong style="color:var(--mint);font-weight:600">external metronome</strong>?
+      Match its tempo and time signature to these settings. Your first note starts the grid.
+    </small>
     <input type="hidden" id="meter" value="4/4" /><input
       type="hidden"
       id="pattern"
@@ -2916,14 +2918,6 @@
     }
     $("listen").onclick = () => (previewTimer ? stopPreview() : listen());
     function summary() {
-      const [n, d] = $("meter").value.split("/");
-      const ms = 240000 / (+$("bpm").value * +d);
-      $("meterHint").textContent = n + " units per bar · 1/" + d +
-        " of a whole note each · " + +ms.toFixed(1) + " ms per unit · " +
-        +(ms * n / 1000).toFixed(3) + " s per bar. " +
-        (standardMeter($("meter").value)
-          ? "Choose Follow meter for one grid line per unit."
-          : "Follow meter aligns the grid to these units. MIDI exports store this meter as text.");
       $("metroSettings").textContent =
         $("bpm").value +
         " BPM · " +
