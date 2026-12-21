@@ -786,7 +786,7 @@
     ><button id="play">▶︎ Play</button
     ><button id="stop" title="Stop and rewind (Esc)">■ Stop</button>
     <output id="clock"></output><time id="total"></time>
-    <small id="takeTiming" style="font-variant-numeric:tabular-nums;color:#a9bfd4"></small><i></i>
+    <small id="takeTiming" style="color:#d4e3ef;font:600 13px system-ui;font-variant-numeric:tabular-nums"></small><i></i>
     <label><input type="checkbox" id="loop" />Loop</label>
     <label><input type="checkbox" id="metro" />Metronome</label
     ><button id="metroSettings" title="Tempo and rhythm for the next recording" aria-haspopup="dialog"></button
@@ -2393,12 +2393,12 @@
       const label = $("takeTiming"), sampleTake = selectedTake === sample;
       const original = +take.bpm.toFixed(1);
       const detail = take.noFixedGrid ? "Original MIDI timing · fixed grid unavailable"
-        : (sampleTake ? "Waterfall · Bars 1–16 · " : "Take · ") +
+        : (sampleTake ? "Waterfall · Bars 1–16 · " : "") +
           original + " BPM" + (sampleTake ? " avg." : "") + " · " + take.meter;
       if (label.textContent !== detail) {
         label.textContent = detail;
         label.title = sampleTake ? "The pianist varies the tempo. Timing colors use a steady grid."
-          : "Original timing reference for this take";
+          : "Original tempo and time signature at 1× speed";
       }
       if (label.hidden !== busy()) label.hidden = busy();
       const effective = !busy() && !take.noFixedGrid && playbackSpeed !== 1
