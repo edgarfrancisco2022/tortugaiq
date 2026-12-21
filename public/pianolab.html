@@ -2460,7 +2460,9 @@
       // Leave space around the outer pitches and keep repeated notes readable.
       fitRows = Math.min(available, Math.max(clamp(Math.ceil(pitchHeight / 24), 16, 30), u - l + 7));
       const rows = Math.round(scaleView(fitRows, 6, available, +$("pitchZoom").value));
-      low = clamp(Math.round((pitchCenter ?? (l + u + 1) / 2) - rows / 2), floorKey, ceilingKey - rows + 1);
+      // Keep a stable center even when the visible rows round or hit a keyboard edge.
+      fitCenter = clamp(Math.round((l + u + 1 - fitRows) / 2), floorKey, ceilingKey - fitRows + 1) + fitRows / 2;
+      low = clamp(Math.round((pitchCenter ?? fitCenter) - rows / 2), floorKey, ceilingKey - rows + 1);
       high = low + rows - 1;
       let dy = pitchHeight / rows,
         y = (k) => 28 + (high - k) * dy;
@@ -2586,7 +2588,7 @@
         0,
         take.len,
       );
-    let fitRows, pitchCenter, pitchHeight, floorKey, ceilingKey, anchorTime;
+    let fitRows, fitCenter, pitchCenter, pitchHeight, floorKey, ceilingKey, anchorTime;
     let pitchDrag, wheelRemainder = 0, zoomRemainder = 0;
     function scaleView(fit, close, far, value) {
       return fit * ((value < 0 ? far : close) / fit) ** (Math.abs(value) / 100);
@@ -2620,10 +2622,10 @@
     function zoomPitch(direction, anchor = 0.5) {
       const slider = $("pitchZoom"), before = +slider.value;
       slider.value = before + direction * 10;
-      if (+slider.value === before) return;
-      const rows = high - low + 1;
-      const next = Math.round(scaleView(fitRows, 6, ceilingKey - floorKey + 1, +slider.value));
-      pitchCenter = low + rows * anchor + next * (0.5 - anchor);
+      if (+slider.value === before || anchor === 0.5) return;
+      // Only pointer zoom shifts the center. Use the unrounded center for every step.
+      const rowsAt = value => Math.round(scaleView(fitRows, 6, ceilingKey - floorKey + 1, value));
+      pitchCenter = (pitchCenter ?? fitCenter) + (rowsAt(before) - rowsAt(+slider.value)) * (anchor - 0.5);
     }
     function panTime(fraction) {
       const pan = $("pan");
@@ -2647,9 +2649,6 @@
       anchorZoom();
     }
     $("zoom").oninput = anchorZoom;
-    $("pitchZoom").oninput = () => {
-      if (+$("pitchZoom").value === 0) resetPitch();
-    };
     $("pitchIn").onclick = () => zoomPitch(1);
     $("pitchOut").onclick = () => zoomPitch(-1);
     $("timeIn").onclick = () => zoomTime(1);
