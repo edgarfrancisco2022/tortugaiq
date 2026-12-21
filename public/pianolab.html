@@ -1601,8 +1601,9 @@
           (p) => !/through|thru|loopback|^iac |\bdaw\b/i.test(p.name),
         ) ||
         ports[0];
-      if (input && (!active || next !== input || input.connection === "closed"))
+      if (input && (!active || next !== input))
         releaseInput();
+      else if (input && !readyToRecord()) input = null;
       refreshOutputs();
       if (!input && next) {
         for (const port of [next, ...ports.filter((p) => p !== next)]) {
@@ -1877,14 +1878,30 @@
       proposedDelay = estimate;
       $("calApply").hidden = false;
     }
-    function record() {
+    function readyToRecord() {
+      return input && input.state !== "disconnected" &&
+        (!input.connection || input.connection === "open");
+    }
+    let checkingInput = false;
+    async function record() {
       if (busy()) return finish();
-      if (!supported) return;
+      if (!supported || checkingInput) return;
       audio();
-      if (!input)
-        return connect().then(() => {
-          if (input && !busy()) record();
-        });
+      if (!readyToRecord()) {
+        checkingInput = true;
+        $("rec").textContent = "Checking MIDI…";
+        message("Checking MIDI input…");
+        try {
+          await connect();
+        } finally {
+          checkingInput = false;
+          $("rec").textContent = "● Record";
+        }
+        if (!readyToRecord()) {
+          message("Recording unavailable · " + $("midiLabel").textContent);
+          return;
+        }
+      }
       halt();
       if (!validMeter($("meter").value))
         return message("Use a meter such as 3/4 or 6/8");
