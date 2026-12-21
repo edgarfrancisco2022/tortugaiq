@@ -669,6 +669,17 @@
       border-color: #37756d;
     }
     #statsButton:hover { border-color: var(--mint); }
+    .externalMetro {
+      margin: 8px 0 0;
+      padding: 7px 11px;
+      border-left: 3px solid #ffb581;
+      border-radius: 5px;
+      background: #40291f80;
+      color: #e5edf6;
+      font: 13px/1.45 system-ui;
+      white-space: normal;
+    }
+    .externalMetro strong { display: block; color: #ffb581; font-weight: 650; }
     .level {
       display: inline-block;
       color: #ffb581;
@@ -889,10 +900,10 @@
         </select></label
       >
     </div>
-    <small style="display:block;white-space:normal;line-height:1.45;margin-top:6px">
-      Using an <strong style="color:var(--mint);font-weight:600">external metronome</strong>?
-      Match its tempo and time signature to these settings. Your first note starts the grid.
-    </small>
+    <p class="externalMetro" role="note">
+      <strong>External metronome</strong>
+      Set PianoLab’s tempo and time signature to match your metronome. The grid starts on your first note.
+    </p>
     <input type="hidden" id="meter" value="4/4" /><input
       type="hidden"
       id="pattern"
