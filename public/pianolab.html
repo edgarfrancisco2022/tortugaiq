@@ -985,9 +985,10 @@
           <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
         </svg>
       </button></div>
+    <strong>Practice score</strong>
     <span id="meanLevel" class="level"></span>
     <p id="levelNote"></p>
-    <p>We compare your mean distance with the limits in the On time presets. You earn the strictest level you qualify for. For example, a mean of 13 ms earns Professional (±15 ms). The window you select determines which individual notes count as on time. Changing it won’t change your level.</p>
+    <p>Your score is based on the average distance between each note’s start and the nearest grid line. You earn the strictest On time preset that your average meets. For example, a mean of 13 ms earns Professional (±15 ms). Changing the On time window changes which notes count as on time without affecting your score.</p>
     <p id="statsScope"></p>
     <span id="distribution" aria-hidden="true">
       <span style="background:#ff515c"></span>
@@ -2360,9 +2361,9 @@
         modes.length > 1 ? modes.length + " tied" : modes[0] + " ms";
       const scope = loop ? "Loop" : "Full take";
       $("scoreBadge").textContent = badge;
-      $("scoreBadge").title = scope + " · Mean " + average;
+      $("scoreBadge").title = scope + " · Practice score — " + badge + " · Mean " + average;
       statsButton.innerHTML = `${loop ? "Loop" : "Stats"}<span class="statsMean"> · Mean ${average}</span><span class="statsPct"> · ${pct}% on time</span> ›`;
-      statsButton.title = `${scope} · Mean ${average} · ${badge} · ${pct}% on time`;
+      statsButton.title = `${scope} · Mean ${average} · Practice score — ${badge} · ${pct}% on time`;
       statsButton.setAttribute("aria-label", statsButton.title + ". View timing stats");
       $("statsScope").textContent = scope + " · " + hits + " of " + n +
         " within ±" + limit + " ms (" + pct + "%)";
