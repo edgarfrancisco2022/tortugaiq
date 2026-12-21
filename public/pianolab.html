@@ -701,10 +701,11 @@
       #scoreBadge { display: none; }
     }
     #stats { width: min(460px, 95vw); font-variant-numeric: tabular-nums; }
-    #stats p, #stats dd { color: #b6c5d6; font-size: 13px; line-height: 1.5; }
-    #stats dt { margin-top: 15px; font-weight: 600; }
-    #stats dd { margin: 4px 0 0; }
-    #stats dt span { float: right; color: var(--mint); }
+    #stats p { color: #b6c5d6; font-size: 13px; line-height: 1.5; }
+    #stats h3 { margin: 16px 0 6px; color: #edf4fc; font: 700 15px/1.35 system-ui; }
+    #stats h3 label { font: inherit; color: inherit; }
+    #stats h3 + p { margin-top: 0; }
+    #stats h3 span { float: right; color: var(--mint); }
     #distribution { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
     #distribution span { min-width: 0; }
     #statsCounts { display: flex; justify-content: space-between; font-size: 13px; }
@@ -985,10 +986,11 @@
           <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
         </svg>
       </button></div>
-    <strong>Practice score</strong>
+    <h3>Practice score</h3>
     <span id="meanLevel" class="level"></span>
     <p id="levelNote"></p>
-    <p>Your score is based on the average distance between each note’s start and the nearest grid line. You earn the strictest On time preset that your average meets. For example, a mean of 13 ms earns Professional (±15 ms). Changing the On time window changes which notes count as on time without affecting your score.</p>
+    <p>Your score is based on the average distance between each note’s start and the nearest grid line. Your score matches the narrowest On-time window preset that includes your average. For example, a mean of 13 ms earns Professional (±15 ms). Changing the On-time window affects which notes count as on time, but your score stays the same.</p>
+    <h3>Note timing</h3>
     <p id="statsScope"></p>
     <span id="distribution" aria-hidden="true">
       <span style="background:#ff515c"></span>
@@ -996,15 +998,13 @@
       <span style="background:#3464ed"></span>
     </span>
     <p id="statsCounts"><span style="color:#ff8189"></span><span style="color:var(--mint)"></span><span style="color:#93b3ff"></span></p>
-    <dl>
-      <dt>Mean distance <span id="typical"></span></dt>
-      <dd>For each note, we measure how many milliseconds before or after the nearest grid line it started. We add those distances and divide by the number of notes. If one note was 8 ms early and another was 12 ms late, the mean distance is (8 + 12) ÷ 2 = 10 ms.</dd>
-      <dt><span id="spread" aria-live="polite"></span><label for="coverage" id="coverLabel">90% within</label></dt>
-      <dd><input type="range" id="coverage" min="1" max="100" value="90" aria-label="Percentage of notes" />
-        <span id="coverText"></span></dd>
-      <dt>Mode <span id="common"></span></dt>
-      <dd>The distance that occurs most often after rounding each note’s distance to the nearest millisecond.</dd>
-    </dl>
+    <h3>Mean distance <span id="typical"></span></h3>
+    <p>For each note, we measure how many milliseconds before or after the nearest grid line it started. We add those distances and divide by the number of notes. If one note was 8 ms early and another was 12 ms late, the mean distance is (8 + 12) ÷ 2 = 10 ms.</p>
+    <h3><span id="spread" aria-live="polite"></span><label for="coverage" id="coverLabel">90% within</label></h3>
+    <p><input type="range" id="coverage" min="1" max="100" value="90" aria-label="Percentage of notes" />
+      <span id="coverText"></span></p>
+    <h3>Mode <span id="common"></span></h3>
+    <p>The distance that occurs most often after rounding each note’s distance to the nearest millisecond.</p>
     <p>Each key press counts once, including each note in a chord. Choose a grid that matches the rhythm. Intentional tempo changes also affect these numbers.</p>
   </dialog>
   <footer>
