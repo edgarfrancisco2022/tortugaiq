@@ -989,7 +989,7 @@
     <h3>Practice score</h3>
     <span id="meanLevel" class="level"></span>
     <p id="levelNote"></p>
-    <p>Your score is based on the average distance between each note’s start and the nearest grid line. Your score matches the narrowest On-time window preset that includes your average. For example, a mean of 13 ms earns Professional (±15 ms). Changing the On-time window affects which notes count as on time, but your score stays the same.</p>
+    <p>Your score reflects how close you played to the grid on average. For example, 13 ms earns Professional (±15 ms). Changing the On-time window affects which notes count as on time, but your score stays the same.</p>
     <h3>Note timing</h3>
     <p id="statsScope"></p>
     <span id="distribution" aria-hidden="true">
@@ -999,13 +999,13 @@
     </span>
     <p id="statsCounts"><span style="color:#ff8189"></span><span style="color:var(--mint)"></span><span style="color:#93b3ff"></span></p>
     <h3>Mean distance <span id="typical"></span></h3>
-    <p>For each note, we measure how many milliseconds before or after the nearest grid line it started. We add those distances and divide by the number of notes. If one note was 8 ms early and another was 12 ms late, the mean distance is (8 + 12) ÷ 2 = 10 ms.</p>
+    <p>We average the distance from each note’s start to the nearest grid line. Early and late notes don’t cancel out. If you play one note 8 ms early and another 12 ms late, the average is 10 ms.</p>
     <h3><span id="spread" aria-live="polite"></span><label for="coverage" id="coverLabel">90% within</label></h3>
     <p><input type="range" id="coverage" min="1" max="100" value="90" aria-label="Percentage of notes" />
       <span id="coverText"></span></p>
     <h3>Mode <span id="common"></span></h3>
-    <p>The distance that occurs most often after rounding each note’s distance to the nearest millisecond.</p>
-    <p>Each key press counts once, including each note in a chord. Choose a grid that matches the rhythm. Intentional tempo changes also affect these numbers.</p>
+    <p>We round each distance to the nearest millisecond. The most common value is the mode.</p>
+    <p>Choose a grid that matches the rhythm. Each note in a chord counts separately. Even deliberate tempo changes affect your results.</p>
   </dialog>
   <footer>
     <label
@@ -2304,8 +2304,8 @@
       $("coverLabel").textContent = percent + "% within";
       $("coverage").setAttribute("aria-valuetext", percent + "%");
       $("spread").textContent = ms + " ms";
-      $("coverText").textContent = (percent === 100 ? "All notes" : "At least " + percent + "% of the notes") + " landed within " +
-        ms + " ms of the grid. Move the slider to explore other percentages.";
+      $("coverText").textContent = (percent === 100 ? "All notes" : "At least " + percent + "% of notes") + " landed within " +
+        ms + " ms of a grid line. Drag to change the percentage.";
     }
     $("coverage").oninput = showCoverage;
     function updateStats(enabled, step, limit) {
@@ -2366,7 +2366,7 @@
       statsButton.title = `${scope} · Mean ${average} · Practice score — ${badge} · ${pct}% on time`;
       statsButton.setAttribute("aria-label", statsButton.title + ". View timing stats");
       $("statsScope").textContent = scope + " · " + hits + " of " + n +
-        " within ±" + limit + " ms (" + pct + "%)";
+        " on time · " + pct + "% · ±" + limit + " ms";
       Object.entries(counts).forEach(([label, count], i) => {
         $("distribution").children[i].style.width = count / n * 100 + "%";
         $("statsCounts").children[i].textContent = label + " " + count;
