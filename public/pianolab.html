@@ -127,8 +127,38 @@
       width: 100%;
       margin: 4px 0;
     }
+    .rollFrame:has(+ #graphPanel:not([hidden])) { flex: 1.3 1 0; min-height: 165px; }
+    #graphPanel {
+      flex: 1 1 0; flex-direction: column; flex-wrap: nowrap;
+      min-height: min-content; padding: 0; border: none; gap: 0; background: #101721; border-radius: 8px; margin-top: 5px; }
+    #plotFrame { position: relative; container-type: size; display: block; width: 100%; height: 0; flex: 1 1 0; min-height: 108px; }
+    #timingPlot { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    #measurements {
+      width: 100%; flex: none;
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      padding: 5px 7px; color: #abbccc; font: 12px system-ui;
+    }
+    #measurements button {
+      font: inherit; font-variant-numeric: tabular-nums; padding: 4px 8px;
+      background: transparent; border-color: #334151; color: inherit;
+    }
+    #measurements b { color: #eff6ff; margin-left: 4px; }
+    #measurements button:is(:hover,:focus-visible,[aria-pressed=true]) {
+      background: #ffbf7012; border-color: #bd9263; color: #ffca8b;
+    }
+    #timingPlot { touch-action: none; }
+    @media(max-width: 760px) {
+      #measurements #graphHint { display: none; }
+    }
+    #graphHint { flex: 1 1 195px; text-align: right; margin-left: auto; padding: 0 4px; }
+    @media(max-width: 760px) {
+      #measurements button { flex: 1; padding: 3px; }
+      #measurements b { display: block; margin: 0; }
+      #graphHint { flex-basis: 100%; min-height: 32px; text-align: center; }
+      .viewToggles { flex-wrap: wrap; }
+    }
     .rollFrame { position: relative; flex: 1 0 240px; min-height: 240px; }
-    .zoomRail, #resetView {
+    .zoomRail, #resetView, #plotReset {
       position: absolute;
       bottom: 9px;
       right: 9px;
@@ -154,13 +184,22 @@
       margin: 0; width: clamp(68px, 9vw, 110px); height: 24px;
       accent-color: var(--mint); cursor: pointer;
     }
-    .zoomRail #pitchZoom {
+    .zoomRail :is(#pitchZoom, #plotZoom) {
       writing-mode: vertical-lr; direction: rtl;
       height: clamp(68px, min(13vh, 18vw), 110px); width: 24px;
     }
-    #resetView { display: grid; place-items: center; padding: 0; width: 28px; height: 28px; min-height: 0; }
+    #resetView, #plotReset { display: grid; place-items: center; padding: 0; width: 28px; height: 28px; min-height: 0; }
     .rollFrame:has(.zoomRail:hover, #resetView:hover, .zoomRail:focus-within, #resetView:focus-visible)
       :is(.zoomRail, #resetView) { opacity: 1; }
+    #plotFrame:has(:hover, :focus-visible) :is(.zoomRail, #plotReset) { opacity: 1; }
+    #plotControls { gap: 0; }
+    #plotControls #plotZoom { max-height: calc(100cqh - 104px); }
+    @container (max-height: 150px) {
+      #plotControls { bottom: 31px; }
+      #plotControls button { height: 19px; }
+      #plotControls #plotZoom { max-height: calc(100cqh - 74px); }
+      #plotReset { bottom: 2px; height: 25px; }
+    }
     #roll:focus-visible { outline: 1px solid var(--mint); }
     #roll {
       width: 100%;
@@ -288,6 +327,15 @@
     footer {
       padding: 0;
     }
+    @media (max-width: 760px) and (max-height: 820px) {
+      body:has(#graphPanel:not([hidden])) { gap: 2px; }
+      #graphPanel { margin-top: 0; }
+      #graphHint { font-size: 11px; min-height: 26px; }
+      #measurements { gap: 2px; padding: 2px; }
+      .rollFrame:has(+ #graphPanel:not([hidden])) { min-height: 135px; }
+      #plotFrame { min-height: 94px; }
+    }
+    #pan { position: sticky; bottom: 8px; z-index: 1; }
     #pan,
     #seek {
       height: 12px;
@@ -1068,6 +1116,7 @@
     <label><input type="checkbox" checked id="follow" />Follow</label>
     <span class="feedback">
       <span class="viewToggles">
+        <button id="graphToggle" aria-pressed="false" aria-controls="graphPanel">Timing graph</button>
         <button id="lanes" aria-pressed="false">Velocity + pedal</button>
       </span>
       <span class="statsSlot">
@@ -1098,6 +1147,23 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
     </button>
   </div>
+  <section id="graphPanel" hidden aria-label="Timing graph">
+    <div id="measurements">
+      <button id="bias" aria-pressed="false">Bias <b></b></button>
+      <button id="graphSpread" aria-pressed="false">Consistency <b></b></button>
+      <button id="extremes" aria-pressed="false">Range <b></b></button>
+      <span id="graphHint"></span>
+    </div>
+    <div id="plotFrame">
+      <canvas id="timingPlot" aria-label="Note starts relative to the grid. Late above zero, early below."></canvas>
+      <div id="plotControls" class="zoomRail pitchRail" role="group" aria-label="Timing graph vertical zoom">
+        <button id="plotIn" title="Zoom in vertically" aria-label="Zoom in vertically">+</button>
+        <input id="plotZoom" type="range" min="0" max="12" value="8" aria-orientation="vertical" aria-label="Timing graph vertical zoom">
+        <button id="plotOut" title="Zoom out vertically" aria-label="Zoom out vertically">−</button>
+      </div>
+      <button id="plotReset" title="Restore ±50 ms" aria-label="Restore ±50 ms"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+    </div>
+  </section>
   <input
     type="range"
     id="pan"
@@ -2453,9 +2519,8 @@
         return;
       }
       const { n, dev, state, top, bottom } = hit;
-      const distance = Math.abs(dev).toFixed(1);
+      const offset = offsetText(dev);
       const timing = $("noteTiming");
-      const offset = +distance === 0 ? "On grid" : distance + " ms " + (dev < 0 ? "early" : "late");
       const text = state ? "· " + offset : "";
       const detail = Math.round((n.end ?? take.len) - n.t) + " ms held · Velocity " + n.v;
       if ($("noteDetail").textContent !== detail) $("noteDetail").textContent = detail;
@@ -2469,6 +2534,235 @@
       tip.style.left = left + "px";
       tip.style.top = (above >= 4 ? above : Math.min(bottom + 7, h - tip.offsetHeight - 4)) + "px";
     }
+    const graphToggle = $("graphToggle"), graphPanel = $("graphPanel"), plot = $("timingPlot");
+    const measures = {
+      bias: "Average offset from the grid. Early and late can cancel.",
+      graphSpread: "The band spans ±1 standard deviation. Narrower means more consistent.",
+      extremes: "Distance between the lowest and highest timing offsets."
+    };
+    let pinned, preview, plotMouse, graphCache;
+    graphToggle.onclick = () => {
+      graphToggle.ariaPressed = String(graphToggle.ariaPressed !== "true");
+      plotMouse = null;
+    };
+    for (const id of Object.keys(measures)) {
+      const button = $(id);
+      button.onpointerenter = e => { if (e.pointerType === "mouse") preview = id; };
+      button.onpointerleave = button.onblur = () => { if (preview === id) preview = null; };
+      button.onfocus = () => { if (button.matches(":focus-visible")) preview = id; };
+      button.onclick = () => {
+        pinned = pinned === id ? null : id;
+        preview = null;
+        for (const key of Object.keys(measures)) $(key).ariaPressed = String(key === pinned);
+      };
+    }
+    const plotScales = [2000,1000,500,300,200,150,100,75,50,30,20,10,5];
+    const plotZoom = $("plotZoom");
+    let plotCenter = 0, plotDrag, plotWheel = 0;
+    const plotScale = () => plotScales[+plotZoom.value];
+    function panPlot(center) {
+      const bound = (graphCache?.step || 0) / 2;
+      plotCenter = clamp(center, -bound, bound);
+      plotMouse = null;
+    }
+    function zoomPlot(delta) {
+      plotZoom.value = +plotZoom.value + delta;
+      plotZoom.oninput();
+    }
+    plotZoom.oninput = () => {
+      plotZoom.setAttribute("aria-valuetext", 2 * plotScale() + " ms visible");
+      $("plotIn").disabled = +plotZoom.value === plotScales.length - 1;
+      $("plotOut").disabled = +plotZoom.value === 0;
+      plotMouse = null;
+    };
+    plotZoom.oninput();
+    $("plotIn").onclick = () => zoomPlot(1);
+    $("plotOut").onclick = () => zoomPlot(-1);
+    $("plotReset").onclick = plot.ondblclick = () => {
+      plotCenter = plotWheel = 0;
+      plotZoom.value = 8;
+      plotZoom.oninput();
+    };
+    const msPerPixel = () => plotScale() / (plot.clientHeight / 2 - 13);
+    plot.onwheel = e => {
+      if (e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const pixels = (horizontal ? e.deltaX : e.deltaY) *
+        (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? plot.clientHeight : 1);
+      if (e.altKey) {
+        plotWheel -= pixels / 80;
+        const steps = Math.trunc(plotWheel);
+        plotWheel -= steps;
+        if (steps) zoomPlot(steps);
+      } else if (horizontal || e.shiftKey) panTime(pixels / Math.max(1, plot.clientWidth - 48));
+      else panPlot(plotCenter - pixels * msPerPixel() * 0.35);
+    };
+    plot.onpointerdown = e => {
+      if (e.button !== 0) return;
+      plot.setPointerCapture(e.pointerId);
+      plotDrag = { y: e.clientY, center: plotCenter };
+      plot.style.cursor = "grabbing";
+    };
+    plot.onlostpointercapture = () => { plotDrag = null; plot.style.cursor = "crosshair"; };
+    plot.onpointermove = e => {
+      if (plotDrag) panPlot(plotDrag.center + (e.clientY - plotDrag.y) * msPerPixel());
+      else {
+        plot.style.cursor = e.offsetX < 48 ? "grab" : "crosshair";
+        plotMouse = [e.offsetX, e.offsetY];
+      }
+    };
+    plot.onpointerleave = () => { plotMouse = null; };
+
+    function graphData(step, start, end) {
+      if (graphCache?.notes === notes && graphCache.step === step &&
+          graphCache.start === start && graphCache.end === end) return graphCache;
+      const points = [];
+      let min = Infinity, max = -Infinity, mean = 0, sum = 0;
+      for (const n of notes) {
+        if (n.t < start || n.t >= end) continue;
+        const d = gridOffset(n.t, step), slot = Math.round(n.t / step);
+        const prev = points.at(-1);
+        const chord = prev?.slot === slot;
+        if (chord) prev.chord = true;
+        points.push({ n, d, slot, chord });
+        min = Math.min(min, d);
+        max = Math.max(max, d);
+        const delta = d - mean;
+        mean += delta / points.length;
+        sum += delta * (d - mean);
+      }
+      const sd = Math.sqrt(sum / points.length);
+      const values = {
+        bias: offsetText(mean),
+        graphSpread: "±" + sd.toFixed(1) + " ms",
+        extremes: (max - min).toFixed(1) + " ms"
+      };
+      for (const id of Object.keys(values)) {
+        const unavailable = points.length < (id === "bias" ? 1 : 2);
+        $(id).disabled = unavailable;
+        $(id).querySelector("b").textContent = unavailable ? "—" : values[id];
+      }
+      return graphCache = { notes, step, start, end, points, min, max, mean, sd };
+    }
+    function offsetText(d) {
+      const ms = Math.abs(d).toFixed(1);
+      return +ms ? ms + " ms " + (d < 0 ? "early" : "late") : "On grid";
+    }
+    const timingColors = { Early: "#ff515c", Late: "#3464ed", "On time": "#65e5c3" };
+    function drawGraph(x, step, limit, rollNote) {
+      const loop = $("loop").checked && B > A;
+      const { points, mean, min, max, sd } = graphData(step, loop ? A : -Infinity, loop ? B : Infinity);
+      const c = canvas(plot), w = plot.clientWidth, h = plot.clientHeight;
+      const id = preview || pinned;
+      const active = id && !$(id).disabled ? id : null;
+      const scale = plotScale();
+      const bound = step / 2;
+      const center = clamp(plotCenter, -bound, bound);
+      const upper = center + scale, lower = center - scale;
+      const capacity = Math.max(1, Math.floor((h / 2 - 13) / 16));
+      const tick = scale === 50 ? (capacity >= 5 ? 10 : 25)
+        : [1,2,5,10,15,20,25,50,100,200,250,500,1000,2000]
+        .find(v => v * capacity >= scale);
+      const resolution = msPerPixel();
+      const y = d => h / 2 - (d - center) / resolution;
+      const markerY = d => d > upper ? 6 : d < lower ? h - 6 : y(d);
+      const gold = "#ffc386";
+      function line(a,b,u,v,color) {
+        c.strokeStyle = color;
+        c.beginPath(); c.moveTo(a,b); c.lineTo(u,v); c.stroke();
+      }
+      function band(a,b,color) {
+        c.fillStyle = color;
+        c.fillRect(48,y(b),w-48,y(a)-y(b));
+      }
+      c.font = "11px monospace";
+      c.fillStyle = "#b1c1d2";
+      for (let d = Math.ceil(lower / tick) * tick; d <= upper; d += tick) {
+        const label = d === 0 ? "0 ms" : (d > 0 ? "+" : "−") + Math.abs(d);
+        c.fillText(label, 6, y(d) + 4);
+        if (d) line(48,y(d),w,y(d),"#374557");
+        if (d + tick / 2 <= upper && y(d) - y(d + tick) >= 26) {
+          const mid = y(d + tick / 2);
+          line(48,mid,w,mid,"#24303f");
+        }
+      }
+      c.save();
+      c.beginPath(); c.rect(48,0,w-48,h); c.clip();
+      if (loop) {
+        c.fillStyle = "#8da6ff14";
+        c.fillRect(x(A),0,x(B)-x(A),h);
+      }
+      if (active === "graphSpread") band(mean-sd,mean+sd,"#ffc38625");
+      else band(-limit,limit,"#65e5c311");
+      line(48,y(0),w,y(0),"#8294a9");
+      if (active) {
+        const a = active === "extremes" ? min : active === "bias" ? 0 : mean-sd;
+        const b = active === "extremes" ? max : active === "bias" ? mean : mean+sd;
+        c.setLineDash([5,4]);
+        for (const d of active === "bias" ? [mean] : [a,b])
+          line(48,y(d),w,y(d),gold);
+        if (active === "graphSpread") line(48,y(mean),w,y(mean),"#ffc38690");
+        c.setLineDash([]);
+        line(w-14,y(a),w-14,y(b),gold);
+        for (const d of [a,b]) line(w-19,y(d),w-9,y(d),gold);
+      }
+      let nearest, distance = 11, prev;
+      const visible = [];
+      for (const p of points) {
+        const a = x(p.n.t), b = markerY(p.d);
+        if (a > w + 5) break;
+        if (a < 43) continue;
+        // Don't imply a melodic sequence across rests or within a chord.
+        if (prev && b === y(p.d) && markerY(prev.d) === y(prev.d) && !prev.chord && !p.chord && p.slot === prev.slot + 1)
+          line(x(prev.n.t),y(prev.d),a,b,"#849bb6a8");
+        prev = p;
+        visible.push(p);
+        if (plotMouse) {
+          const r = Math.hypot(a-plotMouse[0],b-plotMouse[1]);
+          if (r < distance) { nearest = p; distance = r; }
+        }
+      }
+      for (const p of visible) {
+        const selected = nearest === p || rollNote === p.n;
+        const extreme = active === "extremes" && (p.d === min || p.d === max);
+        const px = x(p.n.t), py = markerY(p.d);
+        c.beginPath();
+        if (p.d > upper || p.d < lower) {
+          const dir = p.d > upper ? 1 : -1;
+          c.moveTo(px, py - dir * 4);
+          c.lineTo(px - 5, py + dir * 4);
+          c.lineTo(px + 5, py + dir * 4);
+          c.closePath();
+        } else c.arc(px,py,selected ? 5 : 3.3,0,2*Math.PI);
+        c.fillStyle = timingColors[timingState(p.d, limit)];
+        c.fill();
+        c.strokeStyle = selected ? "white" : extreme ? gold : "#101721";
+        c.lineWidth = selected || extreme ? 2 : 1;
+        c.stroke();
+      }
+      c.lineWidth = 1;
+      line(x(pos)+1,0,x(pos)+1,h,"#ffffffbb");
+      c.restore();
+      // Keep the readout inside the canvas so hover cannot reflow the graph.
+      if (nearest) {
+        const text = nameOf(nearest.n.k) + " · " + offsetText(nearest.d);
+        c.font = "600 12px system-ui";
+        const width = c.measureText(text).width + 18;
+        const left = clamp(x(nearest.n.t) - width / 2, 48, w - width - 3);
+        const top = markerY(nearest.d) + (markerY(nearest.d) < 40 ? 12 : -36);
+        c.fillStyle = "#29394d";
+        c.beginPath();
+        c.roundRect(left, top, width, 24, 5);
+        c.fill();
+        c.fillStyle = "#f2f6fc";
+        c.fillText(text, left + 9, top + 16);
+      }
+      const hint = !points.length ? (loop ? "No notes in this loop" : "Record a take to see your timing")
+        : measures[active] || (loop ? "Loop" : "Full take") + " · Late above zero, early below";
+      if ($("graphHint").textContent !== hint) $("graphHint").textContent = hint;
+      return nearest?.n;
+    }
     function draw() {
       requestAnimationFrame(draw);
       if (dirty) parse();
@@ -2476,6 +2770,13 @@
       $("total").textContent = "/ " + fmt(take.len);
       $("seek").max = take.len || 1;
       $("seek").value = pos;
+      const gridOff = take.noFixedGrid || gridSelect.value === "Off";
+      const showGraph = !gridOff && graphToggle.ariaPressed === "true" && !document.body.classList.contains("focus");
+      if (graphToggle.disabled !== gridOff) graphToggle.disabled = gridOff;
+      if (graphPanel.hidden === showGraph) {
+        graphPanel.hidden = !showGraph;
+        plotMouse = null;
+      }
       let w = roll.clientWidth,
         h = roll.clientHeight,
         c = canvas(roll);
@@ -2589,7 +2890,7 @@
         if (b < 48 || a > w) continue;
         const state = timingState(dev, toleranceMs);
         const col = timing
-          ? { Early: "#ff515c", Late: "#3464ed", "On time": "#65e5c3" }[state]
+          ? timingColors[state]
           : style === "Velocity"
             ? velocityColors[v]
             : "#d3dbe6";
@@ -2605,6 +2906,13 @@
           mouse[1] < y(k) + dy
         )
           hit = { n, dev, state: g === "Off" ? null : state, top: y(k), bottom: y(k) + dy };
+      }
+      if (showGraph) {
+        const n = drawGraph(x, step, toleranceMs, hit?.n);
+        if (n && n.k >= low && n.k <= high) {
+          c.strokeStyle = "white";
+          c.strokeRect(x(n.t), y(n.k), Math.max(3,x(n.end ?? take.len)-x(n.t)),dy);
+        }
       }
       showNoteTip(hit, w, h);
       const legend =
@@ -2782,12 +3090,22 @@
         menu.matches(":popover-open")
       )
         return;
-      if ((e.target === trigger || e.target === statsButton || e.target.matches(".rollFrame button")) && ["Enter", " "].includes(e.key)) return;
+      if ((e.target === trigger || e.target === statsButton || e.target.matches(".rollFrame button, #graphPanel button")) && ["Enter", " "].includes(e.key)) return;
       if (e.key === "Escape") return $("stop").click();
-      if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
+      if (vertical && !e.target.matches("select, textarea, input:not([type=range])")) {
+        const delta = e.key === "ArrowUp" ? 1 : -1;
+        if (plot.matches(":hover")) {
+          const bound = (graphCache?.step || 0) / 2;
+          panPlot(clamp(plotCenter, -bound, bound) + delta * plotScale() / 10);
+        } else if (roll.matches(":hover")) scrollPitch(delta);
+        else return;
+        e.preventDefault();
+        return;
+      }
+      if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
       const navigate = {
-        ArrowUp: () => scrollPitch(1),
-        ArrowDown: () => scrollPitch(-1),
         ArrowLeft: () => e.shiftKey ? zoomTime(-1) : panTime(-0.1),
         ArrowRight: () => e.shiftKey ? zoomTime(1) : panTime(0.1),
         "0": resetView,
