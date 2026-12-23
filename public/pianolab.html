@@ -2457,7 +2457,7 @@
       const timing = $("noteTiming");
       const offset = +distance === 0 ? "On grid" : distance + " ms " + (dev < 0 ? "early" : "late");
       const text = state ? "· " + offset : "";
-      const detail = fmt(n.t) + " · " + Math.round((n.end ?? take.len) - n.t) + " ms held · Velocity " + n.v;
+      const detail = Math.round((n.end ?? take.len) - n.t) + " ms held · Velocity " + n.v;
       if ($("noteDetail").textContent !== detail) $("noteDetail").textContent = detail;
       if (timing.textContent !== text) timing.textContent = text;
       timing.style.color = state === "Early" ? "#ff8189" : state === "Late" ? "#93b3ff" : "var(--mint)";
