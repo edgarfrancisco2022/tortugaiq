@@ -150,6 +150,20 @@
     @media(max-width: 760px) {
       #measurements #graphHint { display: none; }
     }
+    :is(#spreadGroup, #biasGroup) { display: flex; align-items: center; position: relative; }
+    #measurements :is(#graphSpread, #bias) { padding-right: 29px; }
+    #measurements :is(#spreadInfo, #biasInfo) {
+      position: absolute; right: 1px; width: 25px; height: 100%; padding: 0;
+      display: grid; place-items: center; border: none; color: #9eb3c8;
+    }
+    #measurements :is(#spreadInfo, #biasInfo):hover { color: var(--mint); }
+    :is(#spreadResult, #biasResult) { font-size: 16px; }
+    :is(#spreadHelp, #biasHelp) { width: min(510px, 94vw); font: 14px/1.48 system-ui; }
+    :is(#spreadHelp, #biasHelp) p { color: #c5d1de; margin: 10px 0; }
+    :is(#spreadHelp, #biasHelp) b { color: #ffc386; }
+    :is(#spreadHelp, #biasHelp) figure { margin: 9px 0; padding: 9px 12px; border-radius: 9px; background: #101721; }
+    :is(#spreadHelp, #biasHelp) figcaption { text-align: center; font-size: 12px; color: #bac9da; }
+    :is(#spreadHelp, #biasHelp) figure svg { display: block; width: 100%; }
     #graphHint { flex: 1 1 195px; text-align: right; margin-left: auto; padding: 0 4px; }
     @media(max-width: 760px) {
       #measurements button { flex: 1; padding: 3px; }
@@ -1044,6 +1058,46 @@
       ><button id="done">Use metronome</button>
     </div>
   </dialog>
+  <dialog id="biasHelp" aria-labelledby="biasTitle">
+    <div class="panelTitle"><strong id="biasTitle">Do I tend to play early or late?</strong><button type="button" class="dismiss" aria-label="Close help" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button></div>
+    <p id="biasResult"></p>
+    <p>Bias is your average timing relative to the nearest grid line. Early notes pull the average one way and late notes pull it the other.</p>
+    <figure>
+      <svg viewBox="0 0 360 108" aria-hidden="true">
+        <path d="M30 55H330 M234 45V65" stroke="#8194a9"/>
+        <path d="M81 55H285" stroke="#adc1d4" stroke-width="2"/>
+        <circle cx="81" cy="55" r="5" fill="#ff747b"/>
+        <circle cx="285" cy="55" r="5" fill="#80a5ff"/>
+        <path d="M183 32V74" stroke="#ffc386" stroke-dasharray="3 3"/>
+        <circle cx="183" cy="55" r="5" fill="#ffc386"/>
+        <g text-anchor="middle" font-size="14">
+          <text x="81" y="26" fill="#ff9096">12 ms early</text>
+          <text x="285" y="26" fill="#99b8ff">4 ms late</text>
+          <text x="234" y="79" fill="#bdcddd">0 ms</text>
+          <text x="183" y="100" fill="#ffc386">Average · 4 ms early</text>
+        </g>
+      </svg>
+      <figcaption>Example with two notes</figcaption>
+    </figure>
+    <p><strong>Bias can be zero even when neither note lands exactly on the grid.</strong> A note 20 ms early and another 20 ms late cancel each other out.</p>
+  </dialog>
+  <dialog id="spreadHelp" aria-labelledby="spreadTitle">
+    <div class="panelTitle"><strong id="spreadTitle">How consistent is my timing?</strong><button type="button" class="dismiss" aria-label="Close help" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button></div>
+    <p id="spreadResult"></p>
+    <figure id="spreadFigure">
+      <svg viewBox="0 0 360 120" aria-hidden="true"></svg>
+      <figcaption>Taller bars mean more notes landed there.</figcaption>
+    </figure>
+    <p>The gold bars show notes within one standard deviation of your average. <strong>The smaller the ± value in milliseconds, the more consistent your timing.</strong></p>
+  </dialog>
   <dialog id="stats" aria-labelledby="statsHeading">
     <div class="panelTitle"><strong id="statsHeading">Timing stats</strong><button type="button" class="dismiss" aria-label="Close timing stats" title="Close">
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
@@ -1149,8 +1203,22 @@
   </div>
   <section id="graphPanel" hidden aria-label="Timing graph">
     <div id="measurements">
-      <button id="bias" aria-pressed="false">Bias <b></b></button>
-      <button id="graphSpread" aria-pressed="false">Consistency <b></b></button>
+      <span id="biasGroup">
+        <button id="bias" aria-pressed="false">Bias <b></b></button>
+        <button id="biasInfo" aria-label="How bias works" aria-haspopup="dialog" title="How bias works">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25"/><path d="M8 7.5v3.4M8 5.1v.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </span>
+      <span id="spreadGroup">
+        <button id="graphSpread" aria-pressed="false">Consistency <b></b></button>
+        <button id="spreadInfo" aria-label="How consistency works" aria-haspopup="dialog" title="How consistency works">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25"/><path d="M8 7.5v3.4M8 5.1v.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </span>
       <button id="extremes" aria-pressed="false">Range <b></b></button>
       <span id="graphHint"></span>
     </div>
@@ -2535,9 +2603,53 @@
       tip.style.top = (above >= 4 ? above : Math.min(bottom + 7, h - tip.offsetHeight - 4)) + "px";
     }
     const graphToggle = $("graphToggle"), graphPanel = $("graphPanel"), plot = $("timingPlot");
+    $("biasInfo").onclick = () => {
+      const { points, mean, start } = graphCache;
+      const scope = Number.isFinite(start) ? "this loop" : "this take";
+      $("biasResult").innerHTML = points.length
+        ? `On average, notes in ${scope} landed <b>${offsetText(mean).toLowerCase().replace("on grid", "on the grid")}</b>.`
+        : "Record a note or select a loop with notes to see your bias.";
+      $("biasHelp").showModal();
+    };
+    $("spreadInfo").onclick = () => {
+      const { points, mean, sd, start } = graphCache;
+      $("spreadFigure").hidden = points.length < 2;
+      if (points.length < 2) {
+        $("spreadResult").textContent = "Choose at least two notes to see how closely they cluster around your average timing.";
+      } else {
+        // Group observations by distance from the mean in quarter-SD steps.
+        // The two outer bars include the tails beyond the displayed range.
+        const bins = Array(24).fill(0);
+        let count = 0;
+        for (const { d } of points) {
+          const delta = d - mean;
+          const inside = Math.abs(delta) <= sd + 1e-7;
+          if (inside) count++;
+          const index = sd ? Math.floor(12 + 4 * delta / sd) : 12;
+          bins[inside ? clamp(index,8,15) : clamp(index,0,23)]++;
+        }
+        const pct = +(100 * count / points.length).toFixed(1);
+        const scope = Number.isFinite(start) ? "this loop" : "this take";
+        $("spreadResult").innerHTML = `<b>${pct}%</b> of the notes in ${scope} fell within <b>${sd.toFixed(1)} ms</b> of your average timing (${offsetText(mean).toLowerCase()}).`;
+        const peak = Math.max(...bins);
+        $("spreadFigure").querySelector("svg").innerHTML = `
+          <rect x="124" y="6" width="112" height="84" fill="#ffc38620"/>
+          ${bins.map((n,i) => {
+            const h = 76*n/peak;
+            return `<rect x="${13+i*14}" y="${90-h}" width="12" height="${h}" rx="2" fill="${i>=8 && i<16 ? "#ffc386" : "#647991"}"/>`;
+          }).join("")}
+          <path d="M180 5V90" stroke="#fff" stroke-dasharray="3 3"/>
+          <g font-size="13" fill="#bdcddd">
+            <text x="12" y="109">Earlier</text>
+            <text x="180" y="109" text-anchor="middle" fill="#ffc386">Your average</text>
+            <text x="348" y="109" text-anchor="end">Later</text>
+          </g>`;
+      }
+      $("spreadHelp").showModal();
+    };
     const measures = {
       bias: "Average offset from the grid. Early and late can cancel.",
-      graphSpread: "The band spans ±1 standard deviation. Narrower means more consistent.",
+      graphSpread: "A narrower band means more consistent timing.",
       extremes: "Distance between the lowest and highest timing offsets."
     };
     let pinned, preview, plotMouse, graphCache;
@@ -2621,11 +2733,8 @@
       let min = Infinity, max = -Infinity, mean = 0, sum = 0;
       for (const n of notes) {
         if (n.t < start || n.t >= end) continue;
-        const d = gridOffset(n.t, step), slot = Math.round(n.t / step);
-        const prev = points.at(-1);
-        const chord = prev?.slot === slot;
-        if (chord) prev.chord = true;
-        points.push({ n, d, slot, chord });
+        const d = gridOffset(n.t, step);
+        points.push({ n, d });
         min = Math.min(min, d);
         max = Math.max(max, d);
         const delta = d - mean;
@@ -2707,16 +2816,12 @@
         line(w-14,y(a),w-14,y(b),gold);
         for (const d of [a,b]) line(w-19,y(d),w-9,y(d),gold);
       }
-      let nearest, distance = 11, prev;
+      let nearest, distance = 11;
       const visible = [];
       for (const p of points) {
         const a = x(p.n.t), b = markerY(p.d);
         if (a > w + 5) break;
         if (a < 43) continue;
-        // Don't imply a melodic sequence across rests or within a chord.
-        if (prev && b === y(p.d) && markerY(prev.d) === y(prev.d) && !prev.chord && !p.chord && p.slot === prev.slot + 1)
-          line(x(prev.n.t),y(prev.d),a,b,"#849bb6a8");
-        prev = p;
         visible.push(p);
         if (plotMouse) {
           const r = Math.hypot(a-plotMouse[0],b-plotMouse[1]);
@@ -3085,7 +3190,7 @@
     };
     onkeydown = (e) => {
       if (
-        $("stats").open || $("calibration").open || takeDialog.open || manager.open ||
+        $("biasHelp").open || $("spreadHelp").open || $("stats").open || $("calibration").open || takeDialog.open || manager.open ||
         $("settings").open ||
         menu.matches(":popover-open")
       )
