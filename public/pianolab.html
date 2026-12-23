@@ -412,7 +412,23 @@
     body.focus header:has(#status) {
       display: none;
     }
+    #noteTip {
+      position: absolute;
+      z-index: 2;
+      pointer-events: none;
+      background: #0b131ff7;
+      border: 1px solid #425469;
+      border-radius: 7px;
+      box-shadow: 0 3px 12px #0005;
+      padding: 7px 10px;
+      font: 600 14px/1.45 system-ui;
+      font-variant-numeric: tabular-nums;
+      color: #eff5ff;
+      white-space: nowrap;
+    }
+    #noteDetail { display: block; color: #b8c7da; font: 12px/1.6 system-ui; }
     #readout {
+      z-index: 1;
       position: fixed;
       bottom: 24px;
       left: 50%;
@@ -1064,6 +1080,10 @@
   <aside id="readout"></aside>
   <div class="rollFrame">
     <canvas id="roll" tabindex="0" aria-label="Piano roll. Arrow keys to pan, plus and minus to zoom pitch, Shift and left or right to zoom time, zero to reset the view."></canvas>
+    <div id="noteTip" role="tooltip" hidden>
+      <span id="notePitch"></span> <span id="noteTiming"></span>
+      <span id="noteDetail"></span>
+    </div>
     <div class="zoomRail pitchRail" role="group" aria-label="Vertical zoom">
       <button id="pitchIn" aria-label="Zoom in vertically" title="Zoom in vertically (+)">+</button>
       <input id="pitchZoom" aria-label="Vertical zoom" aria-orientation="vertical" type="range" min="-100" max="100" value="0">
@@ -2426,6 +2446,29 @@
       if (trigger.textContent !== speedLabel) trigger.textContent = speedLabel;
       gridSelect.disabled = !!take.noFixedGrid;
     }
+    function showNoteTip(hit, w, h) {
+      const tip = $("noteTip");
+      if (!hit) {
+        if (!tip.hidden) tip.hidden = true;
+        return;
+      }
+      const { n, dev, state, top, bottom } = hit;
+      const distance = Math.abs(dev).toFixed(1);
+      const timing = $("noteTiming");
+      const offset = +distance === 0 ? "On grid" : distance + " ms " + (dev < 0 ? "early" : "late");
+      const text = state ? "· " + offset : "";
+      const detail = fmt(n.t) + " · " + Math.round((n.end ?? take.len) - n.t) + " ms held · Velocity " + n.v;
+      if ($("noteDetail").textContent !== detail) $("noteDetail").textContent = detail;
+      if (timing.textContent !== text) timing.textContent = text;
+      timing.style.color = state === "Early" ? "#ff8189" : state === "Late" ? "#93b3ff" : "var(--mint)";
+      const pitch = nameOf(n.k);
+      if ($("notePitch").textContent !== pitch) $("notePitch").textContent = pitch;
+      if (tip.hidden) tip.hidden = false;
+      const left = clamp(mouse[0] - tip.offsetWidth / 2, 4, w - tip.offsetWidth - 4);
+      const above = top - tip.offsetHeight - 7;
+      tip.style.left = left + "px";
+      tip.style.top = (above >= 4 ? above : Math.min(bottom + 7, h - tip.offsetHeight - 4)) + "px";
+    }
     function draw() {
       requestAnimationFrame(draw);
       if (dirty) parse();
@@ -2537,7 +2580,7 @@
       const windowMs = Number(windowSelect.value);
       const toleranceMs = Math.min(windowMs, Math.floor((step / 4) * 10) / 10);
       if ($("windowLabel").hidden === timing) $("windowLabel").hidden = !timing;
-      let hint = "";
+      let hit = null;
       for (let n of notes) {
         let { t, k, v } = n,
           a = x(t),
@@ -2555,29 +2598,15 @@
         const width = Math.max(2, b - a - 1);
         rect(a, y(k) + 1, width, Math.max(1, dy - 2), col);
         if (
-          mouse &&
-          mouse[0] >= a &&
-          mouse[0] <= b &&
+          mouse && drag == null && !pitchDrag &&
+          mouse[0] >= Math.max(48, a) &&
+          mouse[0] <= a + width &&
           mouse[1] >= y(k) &&
           mouse[1] < y(k) + dy
         )
-          hint =
-            nameOf(k) +
-            " · " +
-            fmt(t) +
-            " · " +
-            Math.round((n.end ?? take.len) - t) +
-            " ms · velocity " +
-            v +
-            (g === "Off"
-              ? ""
-              : " · " +
-                state +
-                " (" +
-                (Math.abs(dev) < 0.05 ? "" : dev < 0 ? "−" : "+") +
-                Math.abs(dev).toFixed(1) +
-                " ms)");
+          hit = { n, dev, state: g === "Off" ? null : state, top: y(k), bottom: y(k) + dy };
       }
+      showNoteTip(hit, w, h);
       const legend =
         style === "Timing"
           ? timing
@@ -2599,7 +2628,7 @@
               $("status").textContent !==
                 "Try the sample or connect a keyboard")))
           ? $("status").textContent
-          : hint;
+          : "";
       if (lanes)
         for (let p of pedals)
           rect(x(p.t), h - 14, x(p.end ?? take.len) - x(p.t), 6, "#a69eee");
