@@ -915,27 +915,36 @@
       font-size: 14px;
     }
     #intervalBody article {
-      border: 1px solid #29495a;
-      background: #102636;
-      border-radius: 12px;
-      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-block: 4px;
     }
     #intervalBody #ia-caption {
-      font-size: 14px;
-      color: #b3c9d8;
+      flex: 0 1 280px;
+      font-size: 13px;
+      color: #aabaca;
+    }
+    #intervalBody #ia-caption strong {
+      display: block;
+      color: #d4e1e9;
     }
     #intervalBody #ia-rail {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
       overflow: auto;
     }
     #intervalBody #ia-strip {
       display: flex;
-      margin: 12px 28px 4px;
+      margin: 2px 24px;
     }
     #intervalBody #ia-strip div {
       flex: 1;
       text-align: center;
       position: relative;
-      font-size: 13px;
+      font-size: 12px;
       color: #9fbac9;
       white-space: nowrap;
     }
@@ -945,7 +954,7 @@
       top: 0;
       transform: translateX(-50%);
       font-style: normal;
-      color: #eff8ff;
+      color: #bfd1dd;
     }
     #intervalBody #ia-strip b {
       left: 0;
@@ -955,20 +964,20 @@
     }
     #intervalBody #ia-strip span {
       display: block;
-      margin-top: 30px;
-      padding: 7px 0 0;
-      border-top: 2px solid #4b8290;
+      margin-top: 22px;
+      padding: 4px 0 0;
+      border-top: 1px solid #51727b;
     }
     #intervalBody #ia-strip span:before,
     #intervalBody #ia-strip div:last-child span:after {
       content: "";
       position: absolute;
       left: 0;
-      top: 31px;
+      top: 22.5px;
       transform: translate(-50%, -50%);
-      background: #78e7d2;
-      width: 10px;
-      height: 10px;
+      background: #85c1ba;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
     }
     #intervalBody #ia-strip div:last-child span:after {
@@ -1039,7 +1048,7 @@
     }
     @media (max-width: 600px) {
       #intervalBody article {
-        padding: 8px;
+        gap: 4px;
       }
       #intervalBody #ia-strip {
         margin-inline: 19px;
@@ -2816,12 +2825,13 @@
       help.hidden = false;
       const fmt = (x) => Number(x.toFixed(1));
       field("caption").innerHTML =
-        "<strong>An even beat</strong> &nbsp;·&nbsp; " +
+        "<strong>An even beat</strong>" +
         fmt(step * n) +
         " ms divided into " +
         n +
         " equal intervals. Each dot is a note start.";
       field("strip").style.minWidth = n * 55 + "px";
+      field("rail").style.width = Math.min(540, 48 + n * 76) + "px";
       field("strip").innerHTML = Array.from(
         { length: n },
         (_, j) =>
