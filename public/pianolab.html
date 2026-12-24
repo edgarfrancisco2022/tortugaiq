@@ -787,6 +787,273 @@
     #distribution { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
     #distribution span { min-width: 0; }
     #statsCounts { display: flex; justify-content: space-between; font-size: 13px; }
+    #intervalDialog {
+      width: min(920px, 96vw);
+      overscroll-behavior: contain;
+    }
+    #intervalDialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+    #intervalDialog .panelTitle { position: static; margin: 0; padding: 4px 0; }
+    #intervalBody {
+      position: static;
+      display: block;
+      margin: 0;
+      min-width: 0;
+      overflow: auto;
+      line-height: 1.45;
+      padding: 4px 2px;
+    }
+    #intervalBody div { display: block; margin: 0; }
+    .viewToggles { flex-wrap: wrap; }
+    @media (min-width: 641px) {
+      .feedback { grid-template-columns: minmax(min-content, 1fr) minmax(0, calc(100% - 730px)) minmax(min-content, 1fr); }
+    }
+    @media (max-width: 960px) {
+      .feedback { grid-template-columns: auto 1fr; }
+      .feedback #info { grid-column: 1 / -1; }
+      .statsSlot { justify-content: flex-end; }
+    }
+    @media (max-width: 640px) {
+      .feedback { grid-template-columns: 1fr; }
+      .statsSlot { justify-content: flex-start; }
+      #intervalDialog { padding: 10px; }
+    }
+    #intervalBody section {
+      justify-content: space-between;
+      margin: 14px 0 5px;
+      font-size: 14px;
+    }
+    #intervalBody main {
+      overflow: auto;
+      max-height: clamp(175px, calc(90dvh - 425px), 580px);
+      border-block: 1px solid #355061;
+      scrollbar-color: #365366 transparent;
+    }
+    #intervalBody table {
+      width: 100%;
+      border-spacing: 0;
+      text-align: center;
+      table-layout: fixed;
+      font-variant-numeric: tabular-nums;
+    }
+    #intervalBody th,
+    #intervalBody td {
+      padding: 0;
+      border-bottom: 1px solid #294052;
+      font-weight: 450;
+      height: 32px;
+    }
+    #intervalBody th:first-child {
+      width: 65px;
+    }
+    #intervalBody thead,
+    #intervalBody tfoot {
+      position: sticky;
+      background: #172e3e;
+      z-index: 2;
+    }
+    #intervalBody thead {
+      top: 0;
+    }
+    #intervalBody tfoot {
+      bottom: 0;
+    }
+    #intervalBody tfoot th,
+    #intervalBody thead th {
+      height: 39px;
+    }
+    #intervalBody td button {
+      display: block;
+      width: 100%;
+      isolation: isolate;
+      position: relative;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(
+        90deg,
+        transparent calc(50% - 0.5px),
+        #587080 50%,
+        transparent calc(50% + 0.5px)
+      );
+      font-size: 16px;
+      font-weight: 650;
+      padding: 4px;
+    }
+    #intervalBody i {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      z-index: -1;
+    }
+    #intervalBody tr:hover {
+      background: #ffffff06;
+    }
+    #intervalBody button:hover,
+    #intervalBody button:focus-visible {
+      outline: 1px solid #82e4d4;
+      outline-offset: -1px;
+    }
+    #intervalBody aside {
+      font-size: 15px;
+      padding: 10px 0;
+      color: #d1e6ee;
+    }
+    #intervalBody details {
+      font-size: 14px;
+    }
+    #intervalBody summary {
+      cursor: pointer;
+    }
+    #intervalBody footer {
+      color: #75e3cd;
+    }
+    #intervalBody small {
+      color: #a8bfcb;
+    }
+    #intervalBody footer {
+      font-size: 14px;
+    }
+    #intervalBody article {
+      border: 1px solid #29495a;
+      background: #102636;
+      border-radius: 12px;
+      padding: 9px 14px;
+    }
+    #intervalBody #ia-caption {
+      font-size: 14px;
+      color: #b3c9d8;
+    }
+    #intervalBody #ia-rail {
+      overflow: auto;
+    }
+    #intervalBody #ia-strip {
+      display: flex;
+      margin: 12px 28px 4px;
+    }
+    #intervalBody #ia-strip div {
+      flex: 1;
+      text-align: center;
+      position: relative;
+      font-size: 13px;
+      color: #9fbac9;
+      white-space: nowrap;
+    }
+    #intervalBody #ia-strip b,
+    #intervalBody #ia-strip em {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      font-style: normal;
+      color: #eff8ff;
+    }
+    #intervalBody #ia-strip b {
+      left: 0;
+    }
+    #intervalBody #ia-strip em {
+      left: 100%;
+    }
+    #intervalBody #ia-strip span {
+      display: block;
+      margin-top: 30px;
+      padding: 7px 0 0;
+      border-top: 2px solid #4b8290;
+    }
+    #intervalBody #ia-strip span:before,
+    #intervalBody #ia-strip div:last-child span:after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 31px;
+      transform: translate(-50%, -50%);
+      background: #78e7d2;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    #intervalBody #ia-strip div:last-child span:after {
+      left: 100%;
+    }
+    #intervalBody #ia-strip div.active span {
+      color: white;
+      border-color: #8afbe4;
+      background: #1c4048;
+    }
+    #intervalBody #ia-explain:not(:empty) {
+      padding: 16px;
+      background: #132e3e;
+      border-radius: 10px;
+    }
+    #intervalBody summary {
+      color: #89ddcf;
+    }
+    #intervalBody details {
+      padding: 10px;
+      margin-bottom: 0;
+    }
+    #intervalBody details p {
+      max-width: 76ch;
+    }
+    #intervalBody #ia-explain:empty {
+      display: none;
+    }
+    #intervalBody strong,
+    #intervalBody b {
+      font: inherit;
+      font-weight: 600;
+      letter-spacing: normal;
+      color: inherit;
+    }
+    #intervalBody strong {
+      color: var(--mint);
+    }
+    #intervalBody section {
+      display: flex;
+      gap: 4px;
+    }
+    #intervalBody p {
+      color: #c7d4e0;
+      margin: 8px 0 12px;
+    }
+    #intervalBody #ia-meta {
+      overflow-wrap: anywhere;
+      font-size: 13px;
+      color: #aabbca;
+    }
+    #intervalBody tr.bar > * { border-top: 2px solid #456073; }
+    #intervalBody #ia-info {
+      font-size: 14px;
+      padding: 8px 0;
+      min-height: 36px;
+    }
+    #intervalBody td button {
+      font: 600 14px/1.45 system-ui;
+      color: inherit;
+      cursor: pointer;
+    }
+    #intervalBody table {
+      font-size: 14px;
+    }
+    #intervalBody [hidden] {
+      display: none;
+    }
+    @media (max-width: 600px) {
+      #intervalBody article {
+        padding: 8px;
+      }
+      #intervalBody #ia-strip {
+        margin-inline: 19px;
+      }
+      #intervalBody #ia-strip div {
+        font-size: 11px;
+      }
+      #intervalBody th:first-child {
+        width: 48px;
+      }
+      #intervalBody td button,
+      #intervalBody th,
+      #intervalBody section {
+        font-size: 12px;
+      }
+    }
   </style>
   <dialog
     id="takeDialog"
@@ -1098,6 +1365,48 @@
     </figure>
     <p>The gold bars show notes within one standard deviation of your average. <strong>The smaller the ± value in milliseconds, the more consistent your timing.</strong></p>
   </dialog>
+  <dialog id="intervalDialog" aria-labelledby="intervalHeading">
+    <div class="panelTitle"><strong id="intervalHeading">Interval Analysis</strong><button type="button" class="dismiss" aria-label="Close interval analysis" title="Close">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M8.5 8.5L17.5 17.5M17.5 8.5L8.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button></div>
+    <div id="intervalBody">
+      <div id="ia-meta"></div>
+      <p style="color: #d9e8f2; text-wrap: pretty">
+        See how evenly you space your notes within each beat. Read down each column to spot intervals you
+        consistently shorten or stretch.
+      </p>
+      <p style="border-left: 3px solid #c99363; padding-left: 12px; font-size: 14px; line-height: 1.55">
+        <b style="color: #ffc18c">Practice one hand at a time.</b> Play a steady run of single notes and
+        match the grid to the rhythm you’re practicing. PianoLab can’t separate the two hands.
+      </p>
+      <div id="ia-explain"></div>
+      <div id="ia-results">
+        <article>
+          <div id="ia-caption"></div>
+          <div id="ia-rail"><div id="ia-strip"></div></div>
+        </article>
+        <div style="font-size: 14px; margin-top: 12px; color: #bbcfdf" id="ia-legend"></div>
+        <section>
+          <span style="color: #ffb87c">← Shorter</span><small id="ia-total"></small><strong>Longer →</strong>
+        </section>
+        <main><table id="ia-chart" aria-label="Intervals between note starts in milliseconds"></table></main>
+        <aside id="ia-info" aria-live="polite"></aside>
+        <footer id="ia-note"></footer>
+      </div>
+      <details>
+        <summary>How to read the chart</summary>
+        <p id="ia-example"></p>
+        <p><strong id="ia-coverage"></strong> <span id="ia-reason"></span></p>
+        <p id="ia-chordHelp"></p>
+        <p>
+          <b>Read down a column</b> to follow the same interval across beats. Tap its mean to see how often
+          that interval was shorter or longer than the grid.
+        </p>
+      </details>
+    </div>
+  </dialog>
   <dialog id="stats" aria-labelledby="statsHeading">
     <div class="panelTitle"><strong id="statsHeading">Timing stats</strong><button type="button" class="dismiss" aria-label="Close timing stats" title="Close">
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
@@ -1171,6 +1480,7 @@
     <span class="feedback">
       <span class="viewToggles">
         <button id="graphToggle" aria-pressed="false" aria-controls="graphPanel">Timing graph</button>
+        <button id="intervalButton" aria-haspopup="dialog" aria-controls="intervalDialog">Interval Analysis</button>
         <button id="lanes" aria-pressed="false">Velocity + pedal</button>
       </span>
       <span class="statsSlot">
@@ -2448,6 +2758,237 @@
       c.clearRect(0, 0, w, h);
       return c;
     }
+    function gridDuration(g) {
+      return g === "Meter" ? unit() : 240000 / take.bpm / (Number(g.slice(2)) || 1);
+    }
+    function renderIntervals(dialog) {
+      const field = (id) => $("ia-" + id);
+      const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+      const [beats, den] = take.meter.split("/").map(Number),
+        g = gridSelect.value;
+      const div = g === "Meter" ? den : Number(g.slice(2)),
+        n = div / den,
+        step = gridDuration(g),
+        slots = new Map();
+      field("meta").textContent =
+        take.name +
+        (take.noFixedGrid
+          ? ""
+          : " · " +
+            Number(take.bpm.toFixed(2)) +
+            " BPM · " +
+            take.meter +
+            " · Grid " +
+            gridSelect.selectedOptions[0].textContent);
+      field("results").hidden = true;
+      const help = dialog.querySelector("details");
+      help.hidden = true;
+      help.open = false;
+      field("chart").replaceChildren();
+      field("total").textContent = "";
+      if (take.noFixedGrid) {
+        field("explain").textContent =
+          "This take has no fixed timing grid. Try a recording with a steady tempo and meter.";
+        return;
+      }
+      const choices = [...gridSelect.options]
+        .map((o) => Number(o.value.slice(2)))
+        .filter((v) => v % den === 0 && v > den && v / den <= 16);
+      const suggested = choices.includes(den * 4) ? den * 4 : choices[0];
+      const tip = suggested
+        ? " Try 1/" + suggested + " for " + suggested / den + " equal intervals per beat."
+        : "";
+      field("explain").textContent =
+        g === "Off"
+          ? "Turn on the grid to compare the time between notes." + tip
+          : n <= 1
+            ? "Choose a finer grid to see the spacing within each beat." + tip
+            : !Number.isInteger(n)
+              ? "This grid doesn’t divide a 1/" + den + " beat evenly." + tip
+              : n > 16
+                ? "Choose a grid with up to 16 intervals per beat." + tip
+                : "";
+      if (field("explain").textContent) return;
+      field("results").hidden = false;
+      help.hidden = false;
+      const fmt = (x) => Number(x.toFixed(1));
+      field("caption").innerHTML =
+        "<strong>An even beat</strong> &nbsp;·&nbsp; " +
+        fmt(step * n) +
+        " ms divided into " +
+        n +
+        " equal intervals. Each dot is a note start.";
+      field("strip").style.minWidth = n * 55 + "px";
+      field("strip").innerHTML = Array.from(
+        { length: n },
+        (_, j) =>
+          "<div><b>" +
+          (j + 1) +
+          "</b><span>" +
+          fmt(step) +
+          " ms</span>" +
+          (j === n - 1 ? "<em>Next 1</em>" : "") +
+          "</div>",
+      ).join("");
+      field("rail").scrollLeft = 0;
+      field("legend").textContent =
+        "Each column measures time between two dots. Its center line marks " + fmt(step) + " ms.";
+      field("example").textContent =
+        "Each dot above marks a note start. On this grid, we measure " +
+        n +
+        " intervals per beat. To measure the last one, we need the first note of the next beat. That’s why the final column says “" +
+        n +
+        " → next 1”.";
+      for (const [t, s, key, v] of take.events)
+        if ((s & 240) === 144 && v) {
+          const j = Math.round(t / step);
+          if (!slots.has(j)) slots.set(j, []);
+          slots.get(j).push({ t, key });
+        }
+      // A slightly early opening note can map to the grid before zero.
+      const keys = [...slots.keys()].sort((a, b) => a - b);
+      const start = Math.max(0, Math.floor(keys[0] / n)),
+        end = Math.floor(keys.at(-1) / n),
+        rows = [];
+      if (!keys.length || end <= start || end - start > 5000) {
+        field("results").hidden = true;
+        help.hidden = true;
+        field("explain").textContent =
+          end - start > 5000
+            ? "Choose a shorter take (up to 5,000 beats)."
+            : "Play one full beat and the first note of the next beat to measure all the intervals.";
+        return;
+      }
+      const chart = field("chart");
+      field("note").textContent = "";
+      field("info").textContent = "";
+      chart.style.minWidth = 48 + n * 74 + "px";
+      const head = chart.createTHead().insertRow(),
+        body = chart.createTBody();
+      function label(r, s) {
+        const h = document.createElement("th");
+        h.textContent = s;
+        r.append(h);
+      }
+      label(head, "Beat");
+      for (let j = 1; j <= n; j++) label(head, j + " → " + (j === n ? "next 1" : j + 1));
+      function cell(r, x, base, title, avg = false) {
+        const d = x - base,
+          w = Math.min(49, (Math.abs(d) / step) * 98),
+          b = document.createElement("button");
+        b.innerHTML =
+          '<i style="left:' +
+          (d < 0 ? 50 - w : 50) +
+          "%;width:" +
+          w +
+          "%;background:" +
+          (d < 0 ? "#ffab6260" : "#55d8bb60") +
+          '"></i>' +
+          (avg ? x.toFixed(1) : Math.round(x));
+        const desc =
+          title +
+          " · " +
+          x.toFixed(1) +
+          " ms · " +
+          (Math.abs(d) < 0.05 ? "Even" : Math.abs(d).toFixed(1) + " ms " + (d < 0 ? "shorter" : "longer")) +
+          " (target " +
+          base.toFixed(1) +
+          " ms)";
+        b.setAttribute("aria-label", desc);
+        b.onmouseenter =
+          b.onfocus =
+          b.onclick =
+            () => {
+              field("info").textContent = desc;
+              Array.from(field("strip").children).forEach((el, j) =>
+                el.classList.toggle("active", j === b.parentNode.cellIndex - 1),
+              );
+            };
+        r.insertCell().append(b);
+      }
+      // A close chord can end a run, but cannot supply a single starting note.
+      let chords = 0;
+      for (let k = start; k < end; k++) {
+        const a = Array.from({ length: n + 1 }, (_, j) => slots.get(k * n + j) || []),
+          last = a[n],
+          r = body.insertRow();
+        label(r, k + 1);
+        if (k % beats === 0 && k !== start) r.className = "bar";
+        if (a.some((g, j) => !g.length || (g.length > 1 && (j < n || g.at(-1).t - g[0].t > 12)))) {
+          const c = r.insertCell();
+          c.colSpan = n;
+          c.innerHTML =
+            "<small>— " +
+            (a.some((g) => g.length > 1) ? "More than one note on a grid line" : "No note on a grid line") +
+            " · skipped</small>";
+          continue;
+        }
+        if (last.length > 1) chords++;
+        const x = a.slice(0, n).map((g, j) => a[j + 1][0].t - g[0].t);
+        rows.push(x);
+        x.forEach((v, j) =>
+          cell(r, v, step, "Beat " + (k + 1) + " · " + nameOf(a[j][0].key) + " → " + nameOf(a[j + 1][0].key)),
+        );
+      }
+      const skipped = end - start - rows.length;
+      field("total").textContent = skipped
+        ? rows.length + " analyzed · " + skipped + " skipped"
+        : rows.length + " of " + (end - start) + " " + (rows.length === 1 ? "beat" : "beats") + " analyzed";
+      field("coverage").textContent = skipped
+        ? "We skipped " + skipped + " of " + (end - start) + " beats on this grid."
+        : rows.length === 1
+          ? "We measured the only complete beat."
+          : "We measured all " + rows.length + " beats on this grid.";
+      field("reason").textContent = skipped
+        ? "We leave a beat out of the averages if a grid line has no note or several notes. Check that your grid matches the passage."
+        : "";
+      field("chordHelp").hidden = !chords;
+      field("chordHelp").textContent =
+        "A chord can still mark the end of a beat. If its notes start within 12 ms of each other, we use the first note to finish the previous row.";
+
+      if (!rows.length) {
+        body.replaceChildren();
+        field("info").textContent =
+          "No beats match this grid. Choose the note value you played or try a single-note run.";
+        return;
+      }
+      const f = chart.createTFoot().insertRow();
+      label(f, "Mean");
+      for (let j = 0; j < n; j++) {
+        const short = rows.filter((r) => r[j] < step - 0.00001).length,
+          long = rows.filter((r) => r[j] > step + 0.00001).length;
+        cell(
+          f,
+          mean(rows.map((r) => r[j])),
+          step,
+          short + " shorter · " + long + " longer · " + (rows.length - short - long) + " even",
+          true,
+        );
+      }
+      field("info").textContent =
+        "Each number is the time between note starts in ms. Tap a number or a column mean for details.";
+      field("note").textContent = chords
+        ? "A chord ended " +
+          chords +
+          " beat" +
+          (chords > 1 ? "s" : "") +
+          ". We used its first note to measure the last interval."
+        : "";
+      chart.parentNode.scrollTo(0, 0);
+    }
+
+    const intervalButton = $("intervalButton");
+    intervalButton.onclick = () => {
+      if (busy()) return;
+      const dialog = $("intervalDialog");
+      renderIntervals(dialog);
+      dialog.showModal();
+      $("intervalBody").scrollTop = 0;
+    };
+    $("intervalDialog").onclose = () => {
+      if (!$("intervalDialog").open) $("ia-chart").replaceChildren();
+    };
     function gridOffset(t, step) {
       return t - Math.round(t / step) * step;
     }
@@ -2579,6 +3120,7 @@
       const speedLabel = "Speed " + playbackSpeed + "×" + effective + " ▾";
       if (trigger.textContent !== speedLabel) trigger.textContent = speedLabel;
       gridSelect.disabled = !!take.noFixedGrid;
+      $("intervalButton").disabled = busy();
     }
     function showNoteTip(hit, w, h) {
       const tip = $("noteTip");
@@ -2952,7 +3494,7 @@
       c.rect(48, 0, w, h);
       c.clip();
       let g = take.noFixedGrid ? "Off" : gridSelect.value,
-        step = g === "Meter" ? unit() : 240000 / take.bpm / (Number(g.slice(2)) || 1),
+        step = gridDuration(g),
         bar = unit() * parseInt(take.meter);
       // Thin labels independently so crowded bars retain their downbeats.
       function lines(interval, col, width, labels = false) {
@@ -3190,12 +3732,12 @@
     };
     onkeydown = (e) => {
       if (
-        $("biasHelp").open || $("spreadHelp").open || $("stats").open || $("calibration").open || takeDialog.open || manager.open ||
+        $("biasHelp").open || $("spreadHelp").open || $("intervalDialog").open || $("stats").open || $("calibration").open || takeDialog.open || manager.open ||
         $("settings").open ||
         menu.matches(":popover-open")
       )
         return;
-      if ((e.target === trigger || e.target === statsButton || e.target.matches(".rollFrame button, #graphPanel button")) && ["Enter", " "].includes(e.key)) return;
+      if ((e.target === trigger || e.target === statsButton || e.target === intervalButton || e.target.matches(".rollFrame button, #graphPanel button")) && ["Enter", " "].includes(e.key)) return;
       if (e.key === "Escape") return $("stop").click();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
