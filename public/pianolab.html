@@ -886,6 +886,13 @@
       bottom: 2px;
       z-index: -1;
     }
+    #ia-chart button.inferred::after {
+      content: "*";
+      position: absolute;
+      margin-left: 2px;
+      color: #ffc18c;
+      font: 700 14px/1 system-ui;
+    }
     #intervalBody tr:hover {
       background: #ffffff06;
     }
@@ -1398,6 +1405,11 @@
           <div id="ia-caption"></div>
           <div id="ia-rail"><div id="ia-strip"></div></div>
         </article>
+        <p id="ia-warning" hidden style="font-size:13px;color:#edc29d;margin:8px 0">
+          <b style="color:#ffc18c;font-weight:700">* Inferred interval.</b>
+          We used the order of the notes to estimate which column this interval belongs in.
+          The number shows the actual time between notes. For a more accurate analysis, try playing closer to the grid.
+        </p>
         <div style="font-size: 14px; margin-top: 12px; color: #bbcfdf" id="ia-legend"></div>
         <section>
           <span style="color: #ffb87c">← Shorter</span><small id="ia-total"></small><strong>Longer →</strong>
@@ -2772,6 +2784,41 @@
     function gridDuration(g) {
       return g === "Meter" ? unit() : 240000 / take.bpm / (Number(g.slice(2)) || 1);
     }
+    function matchIntervalStarts(events, step) {
+      // Positive-velocity note-ons only. Key releases and pedal never affect spacing.
+      const starts = [];
+      for (const [t, status, key, velocity] of events) {
+        if ((status & 240) === 144 && velocity > 0)
+          starts.push({ t, key, nearest: Math.round(t / step) });
+      }
+      starts.sort((a, b) => a.t - b.t);
+      const slots = new Map();
+      for (let first = 0; first < starts.length;) {
+        // Split at likely chords, extra attacks or rests. Never match across a break.
+        let last = first;
+        while (last + 1 < starts.length) {
+          const gap = starts[last + 1].t - starts[last].t;
+          if (gap < step * 0.5 || gap > step * 1.5) break;
+          last++;
+        }
+        // Near a grid midpoint, rounding can assign consecutive attacks to one
+        // line. Trust order only if both endpoints agree with the count and
+        // every attack stays within one step of its proposed position.
+        const offset = starts[first].nearest - first;
+        let byOrder = last + offset === starts[last].nearest;
+        for (let i = first; byOrder && i <= last; i++)
+          byOrder = Math.abs(starts[i].t - (i + offset) * step) < step;
+        for (let i = first; i <= last; i++) {
+          const attack = starts[i];
+          const index = byOrder ? i + offset : attack.nearest;
+          if (index !== attack.nearest) attack.inferred = true;
+          if (!slots.has(index)) slots.set(index, []);
+          slots.get(index).push(attack);
+        }
+        first = last + 1;
+      }
+      return { slots };
+    }
     function renderIntervals(dialog) {
       const field = (id) => $("ia-" + id);
       const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -2780,8 +2827,7 @@
         g = gridSelect.value;
       const div = g === "Meter" ? den : Number(g.slice(2)),
         n = div / den,
-        step = gridDuration(g),
-        slots = new Map();
+        step = gridDuration(g);
       field("meta").textContent =
         take.name +
         (take.noFixedGrid
@@ -2852,12 +2898,8 @@
         " intervals per beat. To measure the last one, we need the first note of the next beat. That’s why the final column says “" +
         n +
         " → next 1”.";
-      for (const [t, s, key, v] of take.events)
-        if ((s & 240) === 144 && v) {
-          const j = Math.round(t / step);
-          if (!slots.has(j)) slots.set(j, []);
-          slots.get(j).push({ t, key });
-        }
+      const { slots } = matchIntervalStarts(take.events, step);
+      field("warning").hidden = true;
       // A slightly early opening note can map to the grid before zero.
       const keys = [...slots.keys()].sort((a, b) => a - b);
       const start = Math.max(0, Math.floor(keys[0] / n)),
@@ -2885,7 +2927,7 @@
       }
       label(head, "Beat");
       for (let j = 1; j <= n; j++) label(head, j + " → " + (j === n ? "next 1" : j + 1));
-      function cell(r, x, base, title, avg = false) {
+      function cell(r, x, base, title, avg = false, inferred = "") {
         const d = x - base,
           w = Math.min(49, (Math.abs(d) / step) * 98),
           b = document.createElement("button");
@@ -2906,7 +2948,12 @@
           (Math.abs(d) < 0.05 ? "Even" : Math.abs(d).toFixed(1) + " ms " + (d < 0 ? "shorter" : "longer")) +
           " (target " +
           base.toFixed(1) +
-          " ms)";
+          " ms)" +
+          (inferred ? " · " + inferred : "");
+        if (inferred) {
+          b.classList.add("inferred");
+          field("warning").hidden = false;
+        }
         b.setAttribute("aria-label", desc);
         b.onmouseenter =
           b.onfocus =
@@ -2932,16 +2979,20 @@
           c.colSpan = n;
           c.innerHTML =
             "<small>— " +
-            (a.some((g) => g.length > 1) ? "More than one note on a grid line" : "No note on a grid line") +
+            (a.some((g) => g.length > 1) ? "Two or more starts at one position" : "Missing note start") +
             " · skipped</small>";
           continue;
         }
         if (last.length > 1) chords++;
         const x = a.slice(0, n).map((g, j) => a[j + 1][0].t - g[0].t);
         rows.push(x);
-        x.forEach((v, j) =>
-          cell(r, v, step, "Beat " + (k + 1) + " · " + nameOf(a[j][0].key) + " → " + nameOf(a[j + 1][0].key)),
-        );
+        x.forEach((v, j) => {
+          const from = a[j][0], to = a[j + 1][0];
+          const inferred = from.inferred && to.inferred ? "Both grid positions estimated"
+            : from.inferred ? "First note’s grid position estimated"
+            : to.inferred ? "Second note’s grid position estimated" : "";
+          cell(r, v, step, "Beat " + (k + 1) + " · " + nameOf(from.key) + " → " + nameOf(to.key), false, inferred);
+        });
       }
       const skipped = end - start - rows.length;
       field("total").textContent = skipped
@@ -2953,7 +3004,7 @@
           ? "We measured the only complete beat."
           : "We measured all " + rows.length + " beats on this grid.";
       field("reason").textContent = skipped
-        ? "We leave a beat out of the averages if a grid line has no note or several notes. Check that your grid matches the passage."
+        ? "We skip beats when we can’t match one note start to each position. Check that your grid matches the passage."
         : "";
       field("chordHelp").hidden = !chords;
       field("chordHelp").textContent =
