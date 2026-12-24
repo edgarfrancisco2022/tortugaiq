@@ -824,10 +824,12 @@
     }
     #intervalBody main {
       overflow: auto;
-      max-height: clamp(175px, calc(90dvh - 425px), 580px);
+      max-height: max(150px, calc(94dvh - 158px));
+      scroll-padding-block: 40px;
       border-block: 1px solid #355061;
       scrollbar-color: #365366 transparent;
     }
+    #intervalBody main.revealTable { overflow-y: hidden; }
     #intervalBody table {
       width: 100%;
       border-spacing: 0;
@@ -2978,13 +2980,27 @@
       chart.parentNode.scrollTo(0, 0);
     }
 
+    // Let the dialog reveal the table before scrolling its rows, even over the chart.
+    const intervalBody = $("intervalBody");
+    const intervalTable = $("ia-chart").parentElement;
+    function updateIntervalScroll() {
+      const table = intervalTable.getBoundingClientRect();
+      const body = intervalBody.getBoundingClientRect();
+      intervalTable.classList.toggle("revealTable",
+        table.top > body.top + 1 && table.bottom > body.bottom + 1 &&
+        intervalBody.scrollTop + intervalBody.clientHeight < intervalBody.scrollHeight - 1);
+    }
+    intervalBody.addEventListener("scroll", updateIntervalScroll, { passive: true });
+    new ResizeObserver(updateIntervalScroll).observe(intervalBody);
     const intervalButton = $("intervalButton");
     intervalButton.onclick = () => {
       if (busy()) return;
       const dialog = $("intervalDialog");
       renderIntervals(dialog);
       dialog.showModal();
-      $("intervalBody").scrollTop = 0;
+      intervalBody.scrollTop = 0;
+      intervalTable.scrollTo(0, 0);
+      updateIntervalScroll();
     };
     $("intervalDialog").onclose = () => {
       if (!$("intervalDialog").open) $("ia-chart").replaceChildren();
