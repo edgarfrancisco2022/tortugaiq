@@ -1072,6 +1072,23 @@
         font-size: 12px;
       }
     }
+    #shiftButton { min-width: 12.5em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #shiftButton.adjusted { color: #ffb578; background: #33271f; border-color: #815637; }
+    #shiftPanel {
+      position: fixed; inset: auto; margin: 0; box-sizing: border-box;
+      width: min(294px, 96vw); max-height: calc(100dvh - 16px); overflow: auto;
+      padding: 15px; color: #edf2f8; background: #171e27;
+      border: 1px solid #394756; border-radius: 12px; box-shadow: 0 10px 32px #0008;
+    }
+    #shiftPanel div { justify-content: space-between; flex-wrap: nowrap; }
+    #shiftPanel .shiftEntry { justify-content: center; margin: 12px 0; }
+    #shiftPanel .shiftEntry button { width: 33px; font-size: 17px; padding: 4px; }
+    #shiftValue { width: 66px; text-align: center; cursor: text; font: 16px monospace; padding: 5px; }
+    #shiftRange { display: block; width: 100%; margin: 0; }
+    #shiftPanel .shiftScale { font-size: 12px; color: #b7c6d6; margin: 4px 0 13px; }
+    #shiftReset { border: 0; background: none; color: var(--mint); padding: 3px; }
+    #shiftAuto { width: 100%; color: var(--mint); background: #173431; border-color: #305e58; }
+    #shiftHint { display: block; color: #b7c6d6; font-size: 12px; line-height: 1.45; margin-top: 10px; }
   </style>
   <dialog
     id="takeDialog"
@@ -1483,6 +1500,19 @@
         </optgroup>
       </select></label
     >
+    <button id="shiftButton" popovertarget="shiftPanel">Grid offset · 0 ms ▾</button>
+    <aside id="shiftPanel" popover aria-label="Grid offset">
+      <div><b>Grid offset</b><button id="shiftReset">Reset</button></div>
+      <div class="shiftEntry">
+        <button id="shiftLess" aria-label="Move grid 1 ms earlier">−</button>
+        <label><input id="shiftValue" aria-label="Grid offset in milliseconds" autocomplete="off" inputmode="text"> ms</label>
+        <button id="shiftMore" aria-label="Move grid 1 ms later">+</button>
+      </div>
+      <input type="range" id="shiftRange" aria-label="Grid offset" step="0.1">
+      <div class="shiftScale"><span id="shiftMin"></span><span>0</span><span id="shiftMax"></span></div>
+      <button id="shiftAuto">Auto-align</button>
+      <small id="shiftHint" role="status"></small>
+    </aside>
     <select id="color" aria-label="Note colors">
       <option>Velocity</option>
       <option selected>Timing</option>
@@ -1752,7 +1782,97 @@
       const saved = localStorage.getItem("pianoLab.grid");
       if (Array.from(gridSelect.options).some(o => o.value === saved)) gridSelect.value = saved;
     } catch {}
+    // Temporary analysis reference, never stored in the take or used by the transport.
+    let gridShift = 0;
+    const shiftButton = $("shiftButton"), shiftPanel = $("shiftPanel"),
+      shiftRange = $("shiftRange"), shiftValue = $("shiftValue");
+    const shiftLabel = () => (gridShift > 0 ? "+" : "") + gridShift + " ms";
+    function shiftLimit() {
+      return Math.min(30, Math.floor(gridDuration(gridSelect.value) * 2.5) / 10);
+    }
+    function setShift(value) {
+      const limit = shiftLimit();
+      gridShift = clamp(Math.round(value * 10) / 10, -limit, limit);
+      shiftButton.textContent = "Grid offset · " + shiftLabel() + " ▾";
+      shiftButton.classList.toggle("adjusted", !!gridShift);
+      shiftRange.min = -limit;
+      shiftRange.max = limit;
+      shiftRange.value = gridShift;
+      shiftRange.setAttribute("aria-valuetext", shiftLabel());
+      shiftValue.value = (gridShift > 0 ? "+" : "") + gridShift;
+      $("shiftLess").disabled = gridShift <= -limit;
+      $("shiftMore").disabled = gridShift >= limit;
+      $("shiftMin").textContent = "Earlier −" + limit + " ms";
+      $("shiftMax").textContent = "Later +" + limit + " ms";
+      $("shiftHint").textContent = "Shift the grid, keeping playback unchanged. Switching takes resets the offset.";
+    }
+    function positionShift() {
+      if (!shiftPanel.matches(":popover-open")) return;
+      const box = shiftButton.getBoundingClientRect();
+      const h = shiftPanel.offsetHeight;
+      shiftPanel.style.left = clamp(box.left, 6, innerWidth - shiftPanel.offsetWidth - 6) + "px";
+      shiftPanel.style.top = clamp(box.top >= h + 14 ? box.top - h - 6 : box.bottom + 6,
+        6, innerHeight - h - 6) + "px";
+    }
+    shiftPanel.ontoggle = () => {
+      if (!shiftPanel.matches(":popover-open")) return;
+      setShift(gridShift);
+      $("shiftAuto").textContent = $("loop").checked && B > A ? "Auto-align to loop" : "Auto-align";
+      positionShift();
+    };
+    window.addEventListener("resize", positionShift);
+    window.addEventListener("scroll", positionShift);
+    $("shiftReset").onclick = () => setShift(0);
+    $("shiftLess").onclick = () => setShift(gridShift - 1);
+    $("shiftMore").onclick = () => setShift(gridShift + 1);
+    shiftRange.oninput = () => setShift(Math.abs(+shiftRange.value) < 0.6 ? 0 : +shiftRange.value);
+    shiftRange.onkeydown = e => {
+      if (!["ArrowLeft","ArrowDown","ArrowUp","ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+      setShift(gridShift + (["ArrowLeft","ArrowDown"].includes(e.key) ? -1 : 1));
+    };
+    shiftValue.onfocus = () => shiftValue.select();
+    shiftValue.onchange = () => {
+      const text = shiftValue.value.trim().replace(",", ".").replace("−", "-");
+      setShift(text && Number.isFinite(+text) ? +text : gridShift);
+    };
+    shiftValue.onkeydown = e => {
+      if (e.key === "Enter") shiftValue.blur();
+      if (e.key === "Escape") setShift(gridShift);
+    };
+    $("shiftAuto").onclick = () => {
+      const step = gridDuration(gridSelect.value);
+      const loop = $("loop").checked && B > A;
+      const starts = notes.filter(n => !loop || (n.t >= A && n.t < B));
+      if (!starts.length) {
+        $("shiftHint").textContent = "No note starts in this selection.";
+        return;
+      }
+      // Unwrap around the dominant phase before taking the median. Notes just
+      // across a midpoint should not pull the estimate in opposite directions.
+      const turn = 2 * Math.PI / step;
+      let x = 0, y = 0;
+      for (const { t } of starts) {
+        x += Math.cos(turn * t);
+        y += Math.sin(turn * t);
+      }
+      const center = Math.atan2(y, x) / turn;
+      const values = starts.map(n => center + gridOffset(n.t, step, center)).sort((a,b) => a-b);
+      const mid = Math.floor(values.length / 2);
+      const estimate = (values[mid] + values[values.length - 1 - mid]) / 2;
+      const target = gridOffset(estimate, step, 0);
+      const candidate = clamp(target, -shiftLimit(), shiftLimit());
+      const error = shift => starts.reduce((sum, n) => sum + Math.abs(gridOffset(n.t, step, shift)), 0);
+      if (error(candidate) > error(0) + 1e-7) {
+        $("shiftHint").textContent = "No clear shift improved the mean timing error. Offset unchanged.";
+        return;
+      }
+      setShift(candidate);
+      if (Math.abs(target) > shiftLimit())
+        $("shiftHint").textContent = "Auto-align reached the limit of ±" + shiftLimit() + " ms for this grid.";
+    };
     gridSelect.onchange = () => {
+      setShift(gridSelect.value === "Off" ? 0 : gridShift);
       if (mode === "armed") waitingMessage();
       try { localStorage.setItem("pianoLab.grid", gridSelect.value); } catch {}
     };
@@ -1778,6 +1898,7 @@
     }
     function load(x) {
       halt();
+      setShift(0);
       selectedTake = x;
       take = { ...x };
       // Supply missing playback fields from older files without changing saved data.
@@ -2393,6 +2514,7 @@
       if (!validMeter($("meter").value))
         return message("Use a meter such as 3/4 or 6/8");
       newView();
+      setShift(0);
       let click = $("metro").checked;
       take = {
         name:
@@ -2789,7 +2911,7 @@
       const starts = [];
       for (const [t, status, key, velocity] of events) {
         if ((status & 240) === 144 && velocity > 0)
-          starts.push({ t, key, nearest: Math.round(t / step) });
+          starts.push({ t, key, nearest: Math.round((t - gridShift) / step) });
       }
       starts.sort((a, b) => a.t - b.t);
       const slots = new Map();
@@ -2807,7 +2929,7 @@
         const offset = starts[first].nearest - first;
         let byOrder = last + offset === starts[last].nearest;
         for (let i = first; byOrder && i <= last; i++)
-          byOrder = Math.abs(starts[i].t - (i + offset) * step) < step;
+          byOrder = Math.abs(starts[i].t - gridShift - (i + offset) * step) < step;
         for (let i = first; i <= last; i++) {
           const attack = starts[i];
           const index = byOrder ? i + offset : attack.nearest;
@@ -2837,7 +2959,7 @@
             " BPM · " +
             take.meter +
             " · Grid " +
-            gridSelect.selectedOptions[0].textContent);
+            gridSelect.selectedOptions[0].textContent + (gridShift ? " · Grid offset " + shiftLabel() : ""));
       field("results").hidden = true;
       const help = dialog.querySelector("details");
       help.hidden = true;
@@ -3066,7 +3188,8 @@
     $("intervalDialog").onclose = () => {
       if (!$("intervalDialog").open) $("ia-chart").replaceChildren();
     };
-    function gridOffset(t, step) {
+    function gridOffset(t, step, shift = gridShift) {
+      t -= shift;
       return t - Math.round(t / step) * step;
     }
     function timingState(offset, limit) {
@@ -3107,9 +3230,9 @@
         return;
       }
       // Recalculate only when the take, grid, window or loop changes.
-      if (lastStats?.notes === notes && lastStats.step === step &&
+      if (lastStats?.notes === notes && lastStats.step === step && lastStats.gridShift === gridShift &&
           lastStats.limit === limit && lastStats.start === start && lastStats.end === end) return;
-      lastStats = { notes, step, limit, start, end };
+      lastStats = { notes, step, gridShift, limit, start, end };
       const distances = [], frequencies = new Map();
       const counts = { Early: 0, "On time": 0, Late: 0 };
       let peak = 0;
@@ -3148,7 +3271,7 @@
       showCoverage();
       $("common").textContent = peak === 1 ? "No repeats" :
         modes.length > 1 ? modes.length + " tied" : modes[0] + " ms";
-      const scope = loop ? "Loop" : "Full take";
+      const scope = (loop ? "Loop" : "Full take") + (gridShift ? " · Grid offset " + shiftLabel() : "");
       $("scoreBadge").textContent = badge;
       $("scoreBadge").title = scope + " · Practice score — " + badge + " · Mean " + average;
       statsButton.innerHTML = `${loop ? "Loop" : "Stats"}<span class="statsMean"> · Mean ${average}</span><span class="statsPct"> · ${pct}% on time</span> ›`;
@@ -3346,7 +3469,7 @@
     plot.onpointerleave = () => { plotMouse = null; };
 
     function graphData(step, start, end) {
-      if (graphCache?.notes === notes && graphCache.step === step &&
+      if (graphCache?.notes === notes && graphCache.step === step && graphCache.gridShift === gridShift &&
           graphCache.start === start && graphCache.end === end) return graphCache;
       const points = [];
       let min = Infinity, max = -Infinity, mean = 0, sum = 0;
@@ -3371,7 +3494,7 @@
         $(id).disabled = unavailable;
         $(id).querySelector("b").textContent = unavailable ? "—" : values[id];
       }
-      return graphCache = { notes, step, start, end, points, min, max, mean, sd };
+      return graphCache = { notes, step, gridShift, start, end, points, min, max, mean, sd };
     }
     function offsetText(d) {
       const ms = Math.abs(d).toFixed(1);
@@ -3496,6 +3619,11 @@
       $("seek").value = pos;
       const gridOff = take.noFixedGrid || gridSelect.value === "Off";
       const showGraph = !gridOff && graphToggle.ariaPressed === "true" && !document.body.classList.contains("focus");
+      const shiftDisabled = !!gridOff || busy();
+      if (shiftButton.disabled !== shiftDisabled) {
+        shiftButton.disabled = shiftDisabled;
+        if (shiftDisabled && shiftPanel.matches(":popover-open")) shiftPanel.hidePopover();
+      }
       if (graphToggle.disabled !== gridOff) graphToggle.disabled = gridOff;
       if (graphPanel.hidden === showGraph) {
         graphPanel.hidden = !showGraph;
@@ -3582,11 +3710,11 @@
         let labelEvery = stride;
         while (spacing * labelEvery < 72) labelEvery *= 2;
         for (
-          let i = Math.ceil(view / (interval * stride)) * stride;
-          i * interval < view + span;
+          let i = Math.ceil((view - gridShift) / (interval * stride)) * stride;
+          gridShift + i * interval < view + span;
           i += stride
         ) {
-          const t = i * interval;
+          const t = gridShift + i * interval;
           if (g !== "Off") rect(Math.round(x(t)), 24, width, h, col);
           if (labels && i % labelEvery === 0)
             label(g === "Off" ? fmt(t) : "Bar " + (i + 1), x(t) + 6, 16);
@@ -3811,10 +3939,10 @@
       if (
         $("biasHelp").open || $("spreadHelp").open || $("intervalDialog").open || $("stats").open || $("calibration").open || takeDialog.open || manager.open ||
         $("settings").open ||
-        menu.matches(":popover-open")
+        shiftPanel.matches(":popover-open") || menu.matches(":popover-open")
       )
         return;
-      if ((e.target === trigger || e.target === statsButton || e.target === intervalButton || e.target.matches(".rollFrame button, #graphPanel button")) && ["Enter", " "].includes(e.key)) return;
+      if ((e.target === shiftButton || e.target === trigger || e.target === statsButton || e.target === intervalButton || e.target.matches(".rollFrame button, #graphPanel button")) && ["Enter", " "].includes(e.key)) return;
       if (e.key === "Escape") return $("stop").click();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
