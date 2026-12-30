@@ -184,7 +184,18 @@
       transition: opacity .15s;
     }
     .zoomRail { display: flex; align-items: center; height: 28px; }
-    .timeRail { right: 43px; }
+    .rollTools {
+      position: absolute; right: 43px; bottom: 9px;
+      flex-wrap: nowrap; gap: 6px; pointer-events: none;
+    }
+    .rollTools .zoomRail { position: static; pointer-events: auto; }
+    .rollTools .pointerTools { gap: 2px; flex-wrap: nowrap; opacity: .86; }
+    .pointerTools button[aria-pressed=true] { color: var(--mint); background: #22443f; }
+    .pointerTools svg { width: 16px; height: 16px; pointer-events: none; }
+    @media (max-width: 360px) {
+      .timeRail { gap: 2px; }
+      .timeRail input#zoom { width: 52px; }
+    }
     .pitchRail { bottom: 43px; flex-direction: column; width: 28px; height: auto; }
     .zoomRail button {
       display: grid; place-items: center; width: 26px; height: 26px;
@@ -1475,8 +1486,9 @@
     <p>Choose a grid that matches the rhythm. Each note in a chord counts separately. Even deliberate tempo changes affect your results.</p>
   </dialog>
   <footer>
-    <label
-      >Grid<select id="grid">
+    <div>
+      <span id="gridCaption">Grid</span>
+      <select id="grid" aria-labelledby="gridCaption">
         <option>Off</option>
         <option value="Meter">Follow meter</option>
         <optgroup label="Straight">
@@ -1498,8 +1510,8 @@
           <option>1/9</option>
           <option>1/18</option>
         </optgroup>
-      </select></label
-    >
+      </select>
+    </div>
     <button id="shiftButton" popovertarget="shiftPanel">Grid offset · 0 ms ▾</button>
     <aside id="shiftPanel" popover aria-label="Grid offset">
       <div><b>Grid offset</b><button id="shiftReset">Reset</button></div>
@@ -1518,9 +1530,9 @@
       <option selected>Timing</option>
       <option>Neutral</option>
     </select>
-    <label id="windowLabel" title="These practice targets give you a stricter challenge as the window gets smaller. On dense grids the window is limited to a quarter of the time between lines.">
-      On-time window
-      <select id="onTimeWindow">
+    <div id="windowLabel" title="These practice targets give you a stricter challenge as the window gets smaller. On dense grids the window is limited to a quarter of the time between lines.">
+      <span id="windowCaption">On-time window</span>
+      <select id="onTimeWindow" aria-labelledby="windowCaption">
         <option value="5">±5 ms · God Mode</option>
         <option value="10">±10 ms · Elite</option>
         <option value="15" selected>±15 ms · Professional</option>
@@ -1528,7 +1540,7 @@
         <option value="30">±30 ms · Advanced</option>
         <option value="40">±40 ms · Proficient</option>
       </select>
-    </label>
+    </div>
     <label><input type="checkbox" checked id="follow" />Follow</label>
     <span class="feedback">
       <span class="viewToggles">
@@ -1555,10 +1567,22 @@
       <input id="pitchZoom" aria-label="Vertical zoom" aria-orientation="vertical" type="range" min="-100" max="100" value="0">
       <button id="pitchOut" aria-label="Zoom out vertically" title="Zoom out vertically (−)">−</button>
     </div>
-    <div class="zoomRail timeRail" role="group" aria-label="Horizontal zoom">
-      <button id="timeOut" aria-label="Zoom out horizontally" title="Zoom out horizontally (Shift + ←)">−</button>
-      <input id="zoom" aria-label="Horizontal zoom" type="range" min="-100" max="100" value="0">
-      <button id="timeIn" aria-label="Zoom in horizontally" title="Zoom in horizontally (Shift + →)">+</button>
+    <div class="rollTools">
+      <div class="zoomRail pointerTools" role="group" aria-label="Grid tool">
+        <button id="seekTool" aria-label="Seek and select loop" aria-pressed="true" title="Click to seek · Drag to select a loop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="6"/></svg>
+        </button>
+        <button id="handTool" aria-label="Pan grid" aria-pressed="false" title="Drag to pan · Middle-drag with either tool">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 13V5a1.7 1.7 0 0 1 3.4 0v6-7.6a1.7 1.7 0 0 1 3.4 0V11 5a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v7a7 7 0 0 1-7 7h-1.2c-3 0-4.6-1.4-6-3.5L2.8 13a1.8 1.8 0 0 1 2.8-2.2L7 13Z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="zoomRail timeRail" role="group" aria-label="Horizontal zoom">
+        <button id="timeOut" aria-label="Zoom out horizontally" title="Zoom out horizontally (Shift + ←)">−</button>
+        <input id="zoom" aria-label="Horizontal zoom" type="range" min="-100" max="100" value="0">
+        <button id="timeIn" aria-label="Zoom in horizontally" title="Zoom in horizontally (Shift + →)">+</button>
+      </div>
     </div>
     <button id="resetView" title="Reset both zoom levels (0)" aria-label="Reset grid view">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
@@ -3648,7 +3672,7 @@
         mode !== "idle" &&
         $("follow").checked &&
         (pos < view || pos > view + span) &&
-        !drag
+        drag == null && !panDrag?.horizontal
       ) {
         $("pan").value = pos - min - span * 0.1;
         view = min + +$("pan").value;
@@ -3751,7 +3775,7 @@
         const width = Math.max(2, b - a - 1);
         rect(a, y(k) + 1, width, Math.max(1, dy - 2), col);
         if (
-          mouse && drag == null && !pitchDrag &&
+          mouse && drag == null && !panDrag &&
           mouse[0] >= Math.max(48, a) &&
           mouse[0] <= a + width &&
           mouse[1] >= y(k) &&
@@ -3804,7 +3828,7 @@
         take.len,
       );
     let fitRows, fitCenter, pitchCenter, pitchHeight, floorKey, ceilingKey, anchorTime;
-    let pitchDrag, wheelRemainder = 0, zoomRemainder = 0;
+    let handMode = false, panDrag, wheelRemainder = 0, zoomRemainder = 0;
     function scaleView(fit, close, far, value) {
       return fit * ((value < 0 ? far : close) / fit) ** (Math.abs(value) / 100);
     }
@@ -3843,10 +3867,13 @@
       pitchCenter = (pitchCenter ?? fitCenter) + (rowsAt(before) - rowsAt(+slider.value)) * (anchor - 0.5);
     }
     function panTime(fraction) {
+      setPan(+$("pan").value + fraction * span);
+    }
+    function setPan(value) {
       const pan = $("pan");
       if (!+pan.max) return;
       const before = +pan.value;
-      pan.value = before + fraction * span;
+      pan.value = value;
       if (+pan.value !== before && mode !== "idle") $("follow").checked = false;
     }
     function anchorZoom() {
@@ -3873,10 +3900,29 @@
     roll.parentElement.addEventListener("click", (e) => {
       if (e.detail && e.target.closest("button")) roll.focus({ preventScroll: true });
     });
+    function selectTool(hand) {
+      handMode = hand;
+      $("handTool").ariaPressed = String(hand);
+      $("seekTool").ariaPressed = String(!hand);
+      roll.style.cursor = hand ? "grab" : "crosshair";
+    }
+    $("seekTool").onclick = () => selectTool(false);
+    $("handTool").onclick = () => selectTool(true);
     roll.onpointerdown = (e) => {
-      if (e.offsetX < 48) {
+      if (!e.isPrimary || (e.button !== 0 && e.button !== 1) || panDrag || drag != null) return;
+      const pan = handMode || e.button === 1;
+      if (pan || e.offsetX < 48) {
+        e.preventDefault();
+        roll.focus({ preventScroll: true });
         roll.setPointerCapture(e.pointerId);
-        pitchDrag = { y: e.clientY, low, rows: high - low + 1 };
+        mouse = null;
+        roll.style.cursor = "grabbing";
+        panDrag = {
+          id: e.pointerId, x: e.clientX, y: e.clientY,
+          low, rows: high - low + 1, start: +$("pan").value,
+          msPerPixel: pan ? span / Math.max(1, roll.clientWidth - 48) : 0,
+          horizontal: false,
+        };
         return;
       }
       if (!busy()) {
@@ -3887,11 +3933,18 @@
       }
     };
     roll.onpointermove = (e) => {
-      roll.style.cursor = pitchDrag ? "grabbing" : e.offsetX < 48 ? "grab" : "crosshair";
-      if (pitchDrag) {
-        movePitch(pitchDrag.low + (e.clientY - pitchDrag.y) * pitchDrag.rows / pitchHeight, pitchDrag.rows);
+      if (!e.isPrimary) return;
+      if (panDrag) {
+        if (panDrag.id !== e.pointerId) return;
+        const dx = e.clientX - panDrag.x;
+        const dy = e.clientY - panDrag.y;
+        // Ignore tiny side-to-side movements during a vertical drag.
+        if (panDrag.msPerPixel && Math.abs(dx) >= 4) panDrag.horizontal = true;
+        if (panDrag.horizontal) setPan(panDrag.start - dx * panDrag.msPerPixel);
+        movePitch(panDrag.low + dy * panDrag.rows / pitchHeight, panDrag.rows);
         return;
       }
+      roll.style.cursor = handMode || e.offsetX < 48 ? "grab" : "crosshair";
       mouse = [e.offsetX, e.offsetY];
       if (drag != null && Math.abs(point(e) - drag) > span * 0.006) {
         A = Math.min(drag, point(e));
@@ -3899,12 +3952,13 @@
         $("loop").checked = true;
       }
     };
-    roll.onlostpointercapture = () => {
-      pitchDrag = drag = null;
-      roll.style.cursor = "crosshair";
+    roll.onlostpointercapture = (e) => {
+      if (panDrag && panDrag.id !== e.pointerId) return;
+      panDrag = drag = null;
+      roll.style.cursor = handMode ? "grab" : "crosshair";
     };
     roll.onpointerup = (e) => {
-      if (pitchDrag) return;
+      if (!e.isPrimary || panDrag) return;
       if (drag != null) {
         jump(B ? A : point(e));
         drag = null;
@@ -3912,11 +3966,12 @@
     };
     roll.onpointerleave = () => (mouse = null);
     roll.ondblclick = (e) => {
+      if (handMode) return;
       if (e.offsetX < 48) return resetPitch();
       if (mode !== "play") play();
     };
     roll.onwheel = (e) => {
-      if (e.ctrlKey || e.metaKey || drag != null || pitchDrag) return;
+      if (e.ctrlKey || e.metaKey || drag != null || panDrag) return;
       e.preventDefault();
       const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pitchHeight : 1;
       const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
