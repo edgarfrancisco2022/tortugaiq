@@ -1367,8 +1367,7 @@
       </p>
     </details>
     <div>
-      <button id="off">Turn off</button><i></i
-      ><button id="done">Use metronome</button>
+      <i></i><button id="done">Save</button>
     </div>
   </dialog>
   <dialog id="biasHelp" aria-labelledby="biasTitle">
@@ -4407,12 +4406,7 @@
       }
       if (resumePlayback) play();
     };
-    $("off").onclick = () => {
-      $("metro").checked = false;
-      $("settings").close("save");
-    };
     $("done").onclick = () => {
-      $("metro").checked = true;
       $("settings").close("save");
     };
     $("numerator").onchange = $("denominator").onchange = () => {
