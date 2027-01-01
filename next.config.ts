@@ -23,7 +23,10 @@ const nextConfig: NextConfig = {
     ]
   },
   async rewrites() {
-    return [{ source: '/pianolab', destination: '/pianolab.html' }]
+    return [
+      { source: '/pianolab', destination: '/pianolab.html' },
+      { source: '/dumbwatch', destination: '/dumbwatch.html' },
+    ]
   },
   serverExternalPackages: ['nodemailer'],
   experimental: {

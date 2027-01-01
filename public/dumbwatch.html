@@ -1,0 +1,1781 @@
+<!doctype html>
+<html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>DumbWatch · Focus timer</title>
+<meta name="description" content="A focus timer, chronometer, pacer, deadline and clock in one quiet space.">
+<link rel="icon" href="/dumbwatch/icon.svg">
+<style>
+@font-face{font-family:Geist;src:url('/dumbwatch/type.woff2') format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#faf4e6;--accent:#ffbb81;--line:#f4f8ff25;--dim:#afbac0;--wash:#e68a4220}
+body{margin:0;background:#0b1116;color:var(--ink);font:15px Geist,system-ui;display:grid;grid-template-rows:auto 1fr auto;min-height:100svh;background-image:radial-gradient(ellipse at 50% 44%,#1b2730,transparent 68%),linear-gradient(145deg,#121c23,#080e12 85%);font-variant-numeric:tabular-nums}
+header,nav,.row,.brand,.tools,button,.counter,.actions{display:flex;align-items:center}header{justify-content:space-between;padding:clamp(16px,3vh,32px) 4vw;position:relative;z-index:2}
+.brand{gap:12px;font-size:15px;font-weight:410;letter-spacing:.19em;text-transform:uppercase;color:#ece8de}.brand svg{width:33px;height:33px;color:var(--accent)}
+button{background:none;border:0;color:inherit;justify-content:center;font:inherit;cursor:pointer;transition:background .18s,color .18s;touch-action:manipulation}
+button:hover{background:#ffffff10;color:white}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+button:disabled{opacity:.55;cursor:default}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
+.icon{width:39px;height:39px;border-radius:50%;border:1px solid var(--line);color:#d5dcdd}.tools{gap:10px}
+main{display:grid;place-items:center;isolation:isolate}
+.face{position:relative;width:min(98vw,calc(100svh - 150px - 10vh),920px);min-width:min(98vw,440px);aspect-ratio:1;container-type:inline-size}
+#art{position:absolute;width:100%;height:100%;inset:0}
+.core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cap{font-size:11px;font-weight:540;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+#state{font-size:clamp(10px,2cqw,16px);letter-spacing:.23em;color:var(--accent)}
+#digits{display:flex;align-items:center;font-size:11.9cqw;line-height:1.2;font-weight:250;letter-spacing:-.068em;margin:1.5cqw 0 2.5cqw;font-variant-numeric:tabular-nums}
+#digits span{width:14.1cqw;padding-right:.068em;text-align:center}#digits i{display:grid;gap:2.7cqw;justify-content:center;width:3.55cqw}#digits i:before,#digits i:after{content:"";width:.95cqw;height:.95cqw;border-radius:50%;background:#eddfc9}
+nav{gap:3px}nav button{border-radius:20px;min-height:30px;padding:1cqw 2.1cqw;font-size:clamp(12px,2.25cqw,17px);color:var(--dim)}
+nav button[aria-pressed=true]{background:#f3f7ff15;color:var(--ink)}
+.actions{gap:8px;margin-top:3.5cqw}
+#start,#reset{padding:0 4cqw;height:clamp(38px,7.6cqw,60px);border-radius:40px;gap:9px;font-size:clamp(14px,2.65cqw,21px);font-weight:560}
+#start{min-width:clamp(100px,21cqw,160px);background:var(--ink);color:#10181c}#start:hover{background:var(--accent)}#start svg,#run svg,#enable svg{fill:currentColor;stroke:none;width:15px}
+#reset{border:1px solid var(--line)}
+footer{margin:16px auto 3.7vh;width:min(870px,92vw);display:grid;grid-template-columns:auto 1fr;gap:6%;align-items:center;padding:22px 0 0;border-top:1px solid var(--line)}
+#patterns{gap:5px;display:flex;align-items:center}#patterns button{padding:7px 12px 7px 7px;gap:6px;color:var(--dim);border:1px solid transparent;border-radius:32px;font-size:14px}#patterns canvas{width:34px;height:34px}
+#patterns button[aria-pressed=true]{border-color:var(--line);background:#ffffff08;color:var(--ink)}
+.row{justify-content:space-between;margin-bottom:5px}.counter{gap:8px;font-size:14px;color:var(--dim)}output{color:var(--ink);font-weight:550;font-size:18px;letter-spacing:-.02em}
+#progress{margin-top:10px;height:3px;background:#ffffff20;border-radius:3px;overflow:hidden}
+#progress span{display:block;height:100%;background:var(--accent)}
+[hidden]{display:none!important}
+#soundBox{position:absolute;right:4vw;top:82%;padding:12px 14px;background:#16212a;border:1px solid var(--line);box-shadow:0 12px 40px #0006;border-radius:15px;min-width:205px}
+#soundBox .cap{display:block;margin:5px 7px 10px}
+#soundBox button{padding:9px 10px;border-radius:7px;justify-content:space-between;width:100%}
+#soundBox button[aria-pressed=true]{color:var(--accent)}
+#soundBox button[aria-pressed=true]:after{content:'✓'}
+@media(max-width:810px){
+ footer{grid-template-columns:1fr;gap:14px;max-width:440px;margin:12px auto 24px;padding-top:16px}
+ #patterns{justify-content:space-between}#patterns button{font-size:13px;padding:5px 9px 5px 5px;gap:5px}
+ .face{width:min(100vw,calc(100svh - 215px - 6vh));min-width:min(100vw,385px)}
+ .brand{font-size:13px;gap:9px}.brand svg{width:28px;height:28px}
+ .cap{font-size:10px;letter-spacing:1.6px}
+}
+@media(max-width:370px){#patterns canvas{width:24px;height:24px}#patterns button{font-size:12px}.icon{width:33px;height:33px}#start,#reset{height:33px}}
+#views{display:flex;position:absolute;left:50%;transform:translateX(-50%);padding:4px;border-radius:30px;border:1px solid var(--line)}
+#views a{font-size:14px;color:var(--dim);text-decoration:none;border-radius:24px;padding:7px 20px}
+#views a[aria-current],#views a:hover{background:#ffffff10;color:var(--ink)}
+#clockPanel,.clockMode .face,.clockMode footer>div:last-child{display:none}
+.clockMode footer{grid-template-columns:auto;justify-content:center}
+.clockMode #clockPanel{display:grid;width:min(96vw,1120px);grid-template-columns:1fr 1fr;align-items:center;justify-items:center;text-align:center}
+#sand{position:relative;width:min(100%,76svh);aspect-ratio:1}
+#sand canvas{position:absolute;inset:0;width:100%;height:100%}
+#dateLine,#yearLine{color:var(--dim);font-size:clamp(15px,1.4vw,20px)}
+#switchTime{margin:32px auto;flex-direction:column;padding:0;background:none}
+#reading{font-weight:220;font-size:min(9.4vw,110px);line-height:1.27;letter-spacing:-.065em;padding-right:.065em}
+#timeLabel{color:var(--accent);font-size:13px;letter-spacing:.22em}
+#hint{margin-top:12px;display:flex;align-items:center;gap:9px;padding:9px 17px;border:1px solid var(--line);border-radius:24px;font-size:14px}
+#switchTime:hover #hint{background:#ffffff0d;border-color:var(--accent)}
+#hint svg{width:17px;color:var(--accent)}
+#yearLine{font-size:15px;border-top:1px solid var(--line);padding-top:24px;margin:auto;width:fit-content}
+#yearLine strong{color:var(--ink);font-weight:500}
+@media(max-width:780px){
+ header{flex-wrap:wrap;row-gap:12px}#views{position:static;transform:none;order:3;margin:0 auto}header:after{content:"";width:100%;order:2;height:0;margin-bottom:-12px}
+ #soundBox{top:60px}.clockMode #clockPanel{grid-template-columns:1fr}
+ #sand{width:min(90vw,calc(100svh - 450px));min-width:160px}
+ #reading{font-size:min(18vw,90px)}#switchTime{margin:17px auto}#yearLine{padding-top:15px;font-size:14px}#timeLabel{font-size:11px}#hint{margin-top:6px}
+}
+@media(max-width:780px) and (max-height:630px){header{padding-block:9px}#switchTime{margin:10px auto}.clockMode footer{margin-bottom:10px;padding-top:9px}}
+#chronoPanel,.chronoMode .face,.chronoMode footer>div:last-child{display:none}
+.chronoMode footer{grid-template-columns:auto;justify-content:center}
+.chronoMode #chronoPanel{display:grid;align-items:center;justify-items:center;grid-template-columns:56% 44%;width:min(96vw,1190px)}
+#dial{width:97%;position:relative;container-type:inline-size}
+#orrery{width:min(106%,88svh);aspect-ratio:1;display:block;margin-block:-6svh;pointer-events:none}
+#dial .core{position:relative;margin:1cqw auto 3cqw}
+#elapsed{font-size:clamp(40px,17cqw,90px);font-weight:240;letter-spacing:-.06em;line-height:1.16;margin:2.4cqw 0}
+#fraction{font-size:.58em;color:var(--accent);letter-spacing:-.04em}
+#dial .cap{font-size:clamp(10px,2.3cqw,15px);letter-spacing:.22em;color:var(--accent)}
+#lapNow{display:grid;grid-template-columns:1fr 1fr;width:92%;margin:4cqw auto 1cqw;text-align:center;font-size:6.1cqw;font-weight:320;letter-spacing:-.025em}
+#lapNow div+div{border-left:1px solid var(--line)}
+#lapNow small{display:block;color:var(--dim);text-transform:uppercase;font-size:clamp(10px,2.35cqw,13px);letter-spacing:.15em;font-weight:480;margin-bottom:7px}
+#lapNow.long{font-size:5.6cqw}
+#lapNow.blank span{opacity:.42}
+#dial #history{width:auto;gap:8px;padding:0 16px;border:none;margin-top:2.5cqw;color:var(--dim);font-size:14px;height:40px}
+#history svg,#backWatch svg{height:16px;width:16px}
+#dial button{border-radius:30px;height:clamp(42px,10cqw,50px);width:clamp(83px,20cqw,122px);font-size:clamp(14px,3cqw,18px);border:1px solid var(--line)}
+#dial .actions{margin-top:6cqw;gap:12px}#dial #run{background:var(--ink);color:#10181c;font-weight:550;border:none}
+#dial #run:hover{background:var(--accent)}
+#laps{margin:auto;width:min(94vw,575px);padding:clamp(18px,4vw,38px);container-type:inline-size;color:var(--ink);background:linear-gradient(145deg,#1b2933,#0f181f);border:1px solid var(--line);border-radius:25px;box-shadow:0 22px 80px #0006;max-height:94svh}
+#laps::backdrop{background:#070d13af;backdrop-filter:blur(12px)}
+#backWatch{margin:26px auto 0;border-radius:24px;padding:11px 18px;border:1px solid var(--line);gap:7px;font-size:14px}
+body:has(#laps[open]){overflow:hidden}
+#laps h2{display:flex;align-items:center;gap:18px;justify-content:center;color:var(--accent);font-size:clamp(11px,3cqw,13px);letter-spacing:.23em;font-weight:480;text-transform:uppercase;margin:0 0 6cqw}
+#laps h2:before,#laps h2:after{content:"";flex:1;height:5px;background:radial-gradient(circle at right center,currentColor 2px,transparent 2.5px),linear-gradient(90deg,transparent,currentColor) center/100% 1px no-repeat;opacity:.55}
+#laps h2:after{transform:scaleX(-1)}
+#records{max-height:clamp(110px,calc(89svh - 275px),460px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#laps table{width:100%;border-spacing:0;text-align:right;font-size:clamp(16px,5.1cqw,22px);font-weight:310;letter-spacing:-.025em}
+#laps th,#summary small{color:var(--dim);font-size:clamp(10px,2.65cqw,11px);font-weight:480;letter-spacing:.16em;text-transform:uppercase}
+#laps th{position:sticky;top:0;padding:6px 0 12px;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+#laps td{padding:clamp(9px,3cqw,13px) 0;border-bottom:1px solid #c0d8e514}
+#laps :is(td,th):first-child{text-align:left}
+#laps td:first-child{color:var(--dim);font-size:.74em;letter-spacing:.08em}
+#laps td:last-child{color:var(--dim)}
+#laps tr:first-child td:not(:last-child){color:var(--accent)}
+#empty{margin:0 auto;max-width:32ch;text-align:center;color:var(--dim);line-height:1.8;font-size:clamp(14px,3.8cqw,16px);font-weight:350;text-wrap:balance}
+#empty b{color:var(--ink);font-weight:500}
+#summary{display:grid;grid-template-columns:repeat(3,1fr);padding-top:6cqw;font-size:clamp(14px,4.7cqw,20px);font-weight:330;letter-spacing:-.025em;text-align:center}
+#summary small{display:block;margin-bottom:7px}
+#summary div+div{border-left:1px solid var(--line)}
+#summary:has(.long){font-size:3.65cqw}
+@media(max-width:810px){
+ #views a{padding:7px 13px;font-size:13px}
+ .chronoMode main{min-height:calc(100svh - 235px)}.chronoMode #chronoPanel{grid-template-columns:minmax(0,1fr);gap:0;margin:4px 0 14px}
+ #dial{width:min(94vw,460px,63svh);min-width:min(94vw,320px)}
+ #orrery{width:min(100%,53svh);margin:-3vh auto}
+}
+#pacePanel,.paceMode .face,.paceMode footer>div:last-child{display:none}
+.paceMode footer{grid-template-columns:auto;justify-content:center}
+.paceMode #pacePanel{display:grid;width:min(96vw,1190px);grid-template-columns:56% 44%;align-items:center;justify-items:center}
+#pond{width:min(100%,77svh);aspect-ratio:1}
+#paceControls{text-align:center;width:min(97%,435px)}
+#paceControls .cap{display:block;color:var(--accent);font-size:12px;letter-spacing:.22em}
+#nextBell{font-size:clamp(72px,8vw,108px);line-height:1.15;letter-spacing:-.06em;font-weight:225}
+#paceCaption{color:var(--dim);margin:5px auto 30px;font-size:14px}
+#cadence{display:flex;align-items:center;justify-content:center;margin:9px auto 20px;gap:5px;font-variant-numeric:tabular-nums}
+#cadence button{height:44px;border-radius:24px}
+#shorter,#longer{width:44px;border:1px solid var(--line);font-size:22px;font-weight:300}
+#cadence button:disabled{opacity:.3;cursor:default}
+#intervalValue{width:118px;font-size:18px;font-weight:450}
+@media(max-width:780px){#cadence{margin:5px auto 14px}}
+#paceControls .choices{display:flex;justify-content:center;gap:3px;margin:11px auto 24px}
+.choices button{font-size:clamp(13px,1.2vw,16px);color:var(--dim);padding:9px clamp(10px,1.3vw,18px);border-radius:24px}
+.choices button[aria-pressed=true]{background:#ffffff12;color:var(--ink)}
+#paceControls .actions{justify-content:center;margin-top:28px;gap:12px}
+#paceControls .actions button{height:46px;border-radius:30px;padding:0 22px;border:1px solid var(--line);gap:8px}
+#paceControls #enable{background:var(--ink);color:#10181c;font-weight:550}
+#paceControls #enable:hover{background:var(--accent)}
+#paceError{color:var(--accent);font-size:14px}
+#views a.activeBell:after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:0 0 2px 6px}
+@media(max-width:880px){#views a{font-size:13px;padding:7px 10px}}
+@media(max-width:780px){
+ .paceMode #pacePanel{grid-template-columns:1fr}
+ #pond{width:min(98vw,36svh,440px);margin:-4vh auto -5vh}
+ #paceControls{z-index:1}#nextBell{font-size:64px}
+ #paceCaption{margin:2px auto 20px;font-size:13px}
+ #paceControls .choices{margin:5px auto 14px}
+ #paceControls .actions{margin:14px auto}
+}
+@media(max-width:390px){#views a{font-size:12px;padding:7px 8px}#paceControls .actions button{padding:0 16px}}
+#deadlinePanel,.deadlineMode .face,.deadlineMode footer>div:last-child{display:none}
+.deadlineMode footer{grid-template-columns:auto;justify-content:center}
+.deadlineMode #deadlinePanel{display:grid;width:min(96vw,1180px);grid-template-columns:56% 44%;align-items:center;justify-items:center}
+#tree{width:min(100%,74svh);aspect-ratio:1}
+#dates{text-align:center;width:96%;max-width:395px}
+#dates .cap{color:var(--accent);font-size:12px;letter-spacing:.23em}
+#days{font-size:clamp(84px,10vw,130px);font-weight:225;letter-spacing:-.055em;line-height:1.15;margin:10px 0}
+#days.words{font-size:clamp(38px,4.5vw,58px);line-height:1.13;letter-spacing:-.045em;margin:20px 0;font-weight:290}
+#dateText{font-size:17px;color:var(--ink);margin:12px auto 24px}
+#dates p{font-size:15px;color:var(--dim);line-height:1.65;text-wrap:balance;margin:16px auto 25px}
+#dates .actions{justify-content:center;margin-top:18px}
+#dates button{font-size:15px;border-radius:30px;padding:12px 21px;gap:9px;border:1px solid var(--line)}
+#dates .primary{background:var(--ink);color:#10181c;font-weight:540}
+#dates .primary:hover{background:var(--accent)}
+#chooseDate{width:min(100%,365px);margin:auto}
+#monthBar{display:flex;align-items:center;justify-content:space-between;margin:17px 0 20px}
+#monthTitle{font-size:27px;font-weight:330;letter-spacing:-.04em}
+#dates #monthBar button{width:36px;height:36px;padding:0;color:var(--ink)}
+#dates button:disabled{opacity:.29;background:none}
+#dates .primary:disabled{background:var(--ink);opacity:.43}
+#week,#calendar{display:grid;grid-template-columns:repeat(7,1fr);place-items:center}
+#week{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);padding-bottom:13px;border-bottom:1px solid var(--line)}
+#calendar{grid-template-rows:repeat(6,43px);padding-block:8px}
+#dates #calendar button{position:relative;padding:0;width:39px;height:39px;border:1px solid transparent;font-weight:380;font-size:16px}
+#dates #calendar button[aria-current=date]:after{content:'';position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+#dates #calendar button[aria-pressed=true]{color:#10181c;background:var(--accent);font-weight:570}
+#dates #calendar button[aria-pressed=true]:after{background:currentColor}
+#dates #calendar button:focus-visible{outline-offset:0}
+#datePreview{font-size:15px;color:var(--dim);display:flex;align-items:center;gap:14px;justify-content:center}
+#datePreview:before,#datePreview:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--line))}
+#datePreview:after{transform:rotate(180deg)}
+@media(max-width:780px){
+ #deadlinePanel:has(#chooseDate:not([hidden])) #tree{width:min(32svh,245px);margin:-1vh auto}
+ #calendar{grid-template-rows:repeat(6,38px)}
+ #dates #calendar button{width:36px;height:36px;font-size:15px}
+ #monthBar{margin:8px 0 12px}#monthTitle{font-size:23px}
+}
+#dates #dateWarning{color:var(--accent);font-size:13px}
+@media(max-width:980px){#views a{font-size:13px;padding:7px 10px}}
+@media(max-width:780px){
+ .deadlineMode #deadlinePanel{grid-template-columns:1fr}
+ #tree{width:min(96vw,46svh,440px);margin:-2vh auto}
+ #days{font-size:74px}#days.words{font-size:36px;margin:14px auto}
+ #dates p{margin:12px auto 16px;font-size:14px}
+ #dates{margin-bottom:14px}
+}
+@media(max-width:430px){#views{width:100%;justify-content:space-between}#views a{font-size:clamp(10px,3.2vw,13px);padding:9px 1.35vw}#views a.activeBell:after{margin-left:2px;width:4px;height:4px}}
+.face{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;width:min(96vw,1120px);min-width:0;aspect-ratio:auto;container-type:normal}
+#art{position:static;width:min(100%,72svh);height:auto;aspect-ratio:1}
+.face>.core{position:static;width:100%;container-type:inline-size}
+#digits{font-size:17cqw;margin:3cqw 0 5cqw}
+#digits span{width:20cqw}#digits i{width:5cqw;gap:4cqw}
+#digits i:after,#digits i:before{width:1.3cqw;height:1.3cqw}
+#state{font-size:13px}
+.face nav button{font-size:clamp(13px,3cqw,16px);padding:9px 16px}
+.face .actions{margin-top:6cqw}
+#start,#reset,#dial #run,#dial #mark,#paceControls .actions button{height:clamp(43px,5vw,54px);padding:0 clamp(16px,3vw,30px);font-size:16px;gap:9px;border-radius:40px;width:auto;white-space:nowrap}
+#start,#dial #run,#paceControls #enable{min-width:118px;font-weight:560;border:none}
+#dial #mark{min-width:90px}
+@media(max-width:780px){
+ .face{grid-template-columns:1fr;gap:12px}
+ #art{width:clamp(175px,calc(100svh - 544px),90vw)}
+ .face>.core{max-width:420px}
+ #digits{margin:1cqw 0 2cqw}
+ .face .actions{margin-top:3cqw}
+}
+</style>
+<header><div class="brand"><svg id="brand" viewBox="-18 -18 36 36" aria-hidden="true"></svg>DumbWatch</div>
+<div id="views" role="group" aria-label="Watch mode"><a href="#timer">Timer</a><a href="#chronometer">Chronometer</a><a id="paceLink" href="#pacer">Pacer</a><a href="#deadline">Deadline</a><a href="#clock">Clock</a></div>
+<div class="tools"><button id="sound" class="icon" aria-label="Timer sound" title="Timer sound" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+<button class="icon" id="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg></button></div>
+<aside id="soundBox" hidden><span class="cap">Timer sound</span></aside></header>
+<main>
+<section id="clockPanel" aria-label="Clock">
+<div id="sand" aria-hidden="true"><canvas id="sky" width="960" height="960"></canvas><canvas id="glass" width="1280" height="1280"></canvas><canvas id="stream" width="960" height="960"></canvas></div>
+<div><div id="dateLine"></div>
+<button id="switchTime"><span id="timeLabel" class="cap"></span><span id="reading"></span>
+<span id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-5-5M21 16H3l5 5"/></svg><span id="actionLabel"></span></span></button>
+<div id="yearLine"></div>
+</div></section><div class="face">
+<canvas id="art" role="img" aria-label="Annual artwork"></canvas>
+<div class="core">
+<div id="state" class="cap" aria-live="polite">Focus timer</div>
+<div id="digits" role="timer"><span>01</span><i></i><span>00</span><i></i><span>00</span></div>
+<nav aria-label="Session duration"><button data-min="15">15 min</button><button data-min="30">30 min</button><button aria-pressed="true" data-min="60">60 min</button></nav>
+<div class="actions"><button id="start"></button><button id="reset" hidden>Reset</button></div></div></div>
+<section id="chronoPanel" aria-label="Chronometer">
+<canvas id="orrery" aria-hidden="true"></canvas><div id="dial">
+<div class="core"><div class="cap" id="chronoState">Elapsed time</div>
+<div id="elapsed" role="timer"><span id="whole">00:00:00</span><span id="fraction">.00</span></div>
+<div id="lapNow" aria-live="polite" aria-atomic="true"><div><small id="lapNum">Last lap</small><span id="lapValue">—</span></div><div><small>Split</small><span id="splitValue">—</span></div></div>
+<div class="actions"><button id="run">Start</button><button id="mark" disabled>Lap</button></div>
+<button id="history" aria-haspopup="dialog" aria-controls="laps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1.7 7M3 5v5h5M12 7v5l4 2"/></svg>Lap history</button>
+</div></div>
+</section>
+<section id="pacePanel" aria-label="Pacer">
+<canvas id="pond" aria-hidden="true"></canvas>
+<div id="paceControls">
+<span class="cap" id="paceHeading">First chime at</span>
+<div id="nextBell"></div><div id="paceCaption"></div>
+<span class="cap">Interval</span>
+<div id="cadence" role="group" aria-label="Time between chimes">
+<button id="shorter" aria-label="Shorter interval">−</button>
+<span id="intervalValue" aria-live="polite"></span>
+<button id="longer" aria-label="Longer interval">+</button>
+</div>
+<span class="cap">Chime</span>
+<div class="choices" id="tones" role="group" aria-label="Chime sound"></div>
+<div class="actions"><button id="enable">Start</button><button id="listen"></button></div>
+<div id="paceError" role="status"></div>
+</div></section>
+<section id="deadlinePanel" aria-label="Deadline">
+<canvas id="tree" aria-hidden="true"></canvas>
+<div id="dates">
+<div id="dateMain"><div class="cap" id="dateHeading"></div>
+<div id="days" aria-live="polite"></div>
+<div id="dateText"></div>
+<p id="leafNote"></p>
+<div id="dateActions" class="actions"><button id="editDate" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span id="dateAction"></span></button><button id="clearDate">Clear</button></div>
+</div><form id="chooseDate" hidden aria-label="Choose deadline">
+<div class="cap" id="pendingCount" aria-live="polite">Deadline</div>
+<div id="monthBar"><button type="button" id="earlier" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button>
+<div id="monthTitle" aria-live="polite"></div>
+<button type="button" id="later" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button></div>
+<div id="week" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+<div id="calendar" role="group" aria-labelledby="monthTitle"></div>
+<div id="datePreview" aria-live="polite"></div>
+<div class="actions"><button type="submit" class="primary">Set deadline</button><button type="button" id="cancelDate">Cancel</button></div>
+</form>
+<div id="dateWarning" role="status"></div></div></section></main>
+<footer>
+<div id="patterns" role="group" aria-label="Artwork"></div>
+<div><div class="row"><span class="cap" id="hoursLabel">Hours this year</span><div class="counter"><output id="hours"></output> / 5,000 h</div></div>
+<div id="progress" aria-hidden="true"><span id="earnedBar"></span></div></div>
+</footer>
+<dialog id="laps" aria-labelledby="historyTitle"><h2 id="historyTitle">Lap history</h2>
+<div id="records" hidden><table aria-label="Lap history"><thead><tr><th>Lap</th><th>Lap time</th><th>Split</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty">Press <b>Lap</b> to mark a time as you go.<br>Each split shows the total time so far.</p>
+<div id="summary" hidden><div><small>Fastest</small><span id="best"></span></div><div><small>Average</small><span id="avg"></span></div><div><small>Slowest</small><span id="worst"></span></div></div>
+<button id="backWatch" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back to chronometer</button>
+</dialog>
+<script>
+const $=s=>document.getElementById(s),tau=Math.PI*2,{sin,cos,sqrt}=Math
+const svg=play=>'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+(play?'M4 1.5v13L15 8Z':'M3 2h3v12H3zm7 0h3v12h-3z')+'"/></svg>'
+// Four staggered ripples, 60 dots in total. Tilt the surface toward the viewer.
+function paintDial([,hue,light,deep]){
+ const dots=[6,12,18,24].flatMap((count,row)=>
+  Array.from({length:count},(_,col)=>{
+   const a=tau*col/count+.37*row
+   const grain=sin(row*43+col*19)
+   const radius=4.05*(row+1)+.38*sin(3*a+row)+.19*grain
+   const v=sin(a)*radius/16
+   const x=radius*cos(a)+.42*sin(row*1.5)
+   const y=.82*radius*sin(a)+.68*sin(2*a+row*1.4)
+   const crest=cos(a*2+row*.84+.6)
+   const depth=Math.max(0,Math.min(1,.56+.33*crest-.18*v+.13*grain))
+   const r=.75+depth*.99+.14*grain
+   const fill=depth>.8?light:depth>.38?hue:deep
+   return '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)+'" fill="'+fill+'" opacity="'+(.58+.42*depth).toFixed(2)+'"/>'
+  }))
+ $('brand').innerHTML='<g stroke="none" transform="rotate(-22)">'+dots.join('')+'</g>'
+}
+const palettes=[['Solar','#ffb27c','#ffe9b1','#f16a43'],['Spiral','#86e5d3','#d6fff2','#269995'],['Tide','#b4baff','#f2dcff','#6961e5']]
+let minutes=60,mode='ready',left=3600000,end=0
+let pattern=0,hours=0
+function geometry(kind){
+ const arr=[]
+ for(let i=0;i<5000;i++){
+   let j=i%200,k=Math.floor(i/200),u=k/24,t=tau*j/200-Math.PI/2,r,z,order
+   if(kind===0){
+     t+=u*.29
+     r=391+60*sin(8*t+u*3.9)+32*(u-.5)+13*cos(16*t-2*u)
+     z=.48+.32*cos(8*t+u*3.9)+.2*sin(t*3+u)
+     order=((k*7)%25)*200+(j*51)%200
+   }else if(kind===1){
+     t=i*2.399963229728653
+     r=sqrt(310**2+(465**2-310**2)*i/5000)
+     z=.53+.34*sin(13*t+11*i/5000)+.12*cos(3*t)
+     order=i
+   }else{
+     t+=u*.62
+     r=388+48*cos(3*t+tau*u)+27*sin(5*t-tau*u)+9*(u-.5)
+     z=.5+.45*cos(3*t+tau*u)
+     order=((k*11)%25)*200+(j*67)%200
+   }
+   arr.push({x:r*cos(t),y:r*sin(t),z,order})
+ }
+ return arr.sort((a,b)=>a.order-b.order)
+}
+const shapes=palettes.map((_,i)=>geometry(i))
+const quietArt=matchMedia('(prefers-reduced-motion: reduce)')
+let artFrame,paintedAt=-100,celebration=-10000,activeGlow=0
+// Only focus hours roll over early. Calendar dates always use local midnight.
+function focusYear(date){
+ return date.getFullYear()+Number(date.getMonth()===11&&date.getDate()===31&&date.getHours()>=20)
+}
+let year=focusYear(new Date()),earned=readMinutes()
+function readMinutes(y=year){
+ try{return Math.max(0,Number(localStorage.getItem('dw:minutes:'+y))||0)}catch{return 0}
+}
+function liveHours(){return Math.min(5000,earned/60)}
+function finishFocus(){
+ // A delayed tick may arrive just after the cutoff for an earlier finish.
+ const completedYear=focusYear(new Date(end))
+ const total=(completedYear===year?earned:readMinutes(completedYear))+minutes
+ if(completedYear===year)earned=total
+ try{localStorage.setItem('dw:minutes:'+completedYear,String(total))}catch{}
+ celebration=performance.now()
+ show(liveHours())
+}
+const dots=Array.from({length:5000},(_,i)=>{
+ const j=i%200,k=Math.floor(i/200)
+ const a=j*tau/200,b=k*tau/25
+ return {i,a,b,u:j/199,v:k/24,seed:sin(71.73*i+3)*2.6,rank:(i*1597)%5000}
+})
+function draw(now=performance.now()){
+ cancelAnimationFrame(artFrame)
+ const c=$('art')
+ if(!c.clientWidth)return
+ if(typeof now!=='number')now=performance.now()
+ if(!quietArt.matches)artFrame=requestAnimationFrame(draw)
+ if(now-paintedAt<32&&!quietArt.matches)return
+ paintedAt=now
+ const size=Math.round(Math.min(1500,c.clientWidth*Math.max(2,devicePixelRatio)))
+ if(c.width!==size)c.width=c.height=size
+ const ctx=c.getContext('2d'),s=size/640
+ ctx.setTransform(s,0,0,s,size/2,size/2)
+ ctx.clearRect(-320,-320,640,640)
+ const [,hue,light,deep]=palettes[pattern],p=hours/5000
+ // Slow Solar's entire motion together, keeping completion effects in real time.
+ const seconds=quietArt.matches?0:now/1000
+ const t=pattern===0?seconds*.68:seconds
+ const age=quietArt.matches?10:(now-celebration)/1000
+ // A gentle swell moves the folds along Spiral without stopping the ribbon.
+ const ribbonPhase=pattern===1?.257*t+.15*sin(.48*t):0
+ activeGlow+=((mode==='running'?1:0)-activeGlow)*.06
+ const pulse=.5+.5*sin(t*.78),energy=activeGlow*(.5+.5*pulse)
+ const bloom=age>=0&&age<4?sin(Math.PI*age/4)**2:0
+ ctx.globalCompositeOperation='lighter'
+ mist(ctx,0,0,310,hue,.055+.09*p+.05*energy+.12*bloom)
+ mist(ctx,0,0,190,deep,.12+.1*p+.06*pulse)
+ if(pattern===0){
+  mist(ctx,0,0,152,'#ff8737',.15+.07*pulse)
+  mist(ctx,0,0,70,'#ffbf59',.09+.04*pulse)
+ }
+ const tilt=pattern===0?.5+.19*sin(.17*t):pattern===1?.68+.2*sin(t*.19):.95+.12*cos(.23*t)
+ const ct=cos(tilt),st=sin(tilt),spin=pattern===2?t*.065:.26*sin(t*.17)
+ const cs=cos(spin),sn=sin(spin)
+ for(const {i,a,b,u,v,seed,rank} of dots){
+  let x,y,z,shine,facing
+  if(pattern===0){
+   // A (3,4) torus knot with a circular section in its local normal plane.
+   const q=i*tau/5000,angle=3*q+t*.092+.65,phase=4*q
+   const r=151+51*cos(phase),h=132*sin(phase)
+   const dr=-204*sin(phase),dh=528*cos(phase)
+   const planar=Math.hypot(dr,3*r),length=Math.hypot(planar,dh)
+   const twist=q*1910-t*.27,w=21+1.5*cos(phase+t*.51)
+   const radial=r+w*(3*r*cos(twist)-dr*dh*sin(twist)/length)/planar
+   const tangent=-w*(dr*cos(twist)+3*r*dh*sin(twist)/length)/planar
+   x=radial*cos(angle)-tangent*sin(angle)
+   y=radial*sin(angle)+tangent*cos(angle)
+   z=h+w*planar*sin(twist)/length
+   // Inward-facing points catch the reflected light of the core.
+   const inward=((r-radial)*r+(h-z)*h)/(w*Math.hypot(r,h))
+   shine=.5+.48*inward
+   // Project the tube normal onto the viewing direction.
+   facing=Math.abs(((x-r*cos(angle))*sn+(z-h)*cs)*ct+(y-r*sin(angle))*st)/w
+  }else if(pattern===1){
+   const angle=a+t*.085
+   // Three half-twists join the edges with reversed orientation.
+   const twist=1.5*a+ribbonPhase,w=(v-.5)*194
+   const r=149+w*cos(twist)
+   x=r*cos(angle);y=r*sin(angle);z=w*sin(twist)+28*sin(2*twist)
+   // Light both sides of the band. Its normal reverses across the seam.
+   const nr=-r*sin(twist),nt=-1.5*w-84*cos(2*twist)*cos(twist),nz=r*cos(twist)
+   const nx=nr*cos(angle)-nt*sin(angle),ny=nr*sin(angle)+nt*cos(angle)
+   const length=Math.hypot(nr,nt,nz)
+   const sx=(nx*cs-nz*sn)/length,sz=(nx*sn+nz*cs)/length
+   const sy=ny*ct/length-sz*st,sd=ny*st/length+sz*ct
+   facing=Math.abs(sd)
+   const lightAngle=Math.abs(-.48*sx-.63*sy+.61*sd)
+   shine=.15+.55*lightAngle**2+.3*(2*v-1)**4
+  }else{
+   // A standing wave travelling around a twisted band.
+   const theta=a+.53*v,phase=3*theta+b-t*.52
+   const r=171+54*cos(phase)+18*sin(2*theta+t*.4)
+   x=r*cos(theta);z=r*sin(theta)
+   y=83*sin(2*theta+t*.36)+64*sin(phase)
+   shine=.5+.5*sin(phase)
+   // The wave slopes rotate the normal of each elliptical cross-section.
+   const nr=64*cos(phase),ny=54*sin(phase)
+   const nt=-(36*cos(2*theta+t*.4)*nr+166*cos(2*theta+t*.36)*ny)/r
+   facing=Math.abs((nr*sin(theta+spin)+nt*cos(theta+spin))*ct+ny*st)/Math.hypot(nr,nt,ny)
+  }
+  const lit=Math.min(1,Math.max(0,hours-rank))
+  // Retain a fine grain at full progress so individual points stay trackable.
+  const drift=1-.84*lit
+  const loose=(pattern===2?1:.55)*drift*(.16+6.4*(.5+.5*cos(seed*19+rank*2.52))**15)
+  const k=1+.022*pulse+.015*energy
+  const X=(x*cs-z*sn)*k+loose*4*sin(seed+t*.36+b)
+  const Z=(x*sn+z*cs)*k+loose*4*cos(seed+t*.27)
+  const Y=y*k+loose*4*sin(seed*9+t*.32)
+  const depth=Y*st+Z*ct,scale=1060/(1060-depth)
+  // Sweep across the visible shape so tilted folds light up together.
+  const screenY=Y*ct-Z*st
+  const wave=bloom?bloom*Math.exp(-(((Math.hypot(X,screenY)*scale-age*80)/53)**2)):0
+  const swell=scale*(1+.022*bloom+.065*wave)
+  const px=X*swell,py=screenY*swell
+  // Keep the rear surface dim and limit glare where dots overlap edge-on.
+  const near=Math.max(0,Math.min(1,.5+depth/360))
+  const grain=.5+.5*sin(seed*37)
+  const solar=pattern===0
+  const grazing=pattern===1?.46:.68
+  const lightPower=solar?.12+.72*near+.47*shine:.21+.86*near**1.5+.33*shine
+  const power=lightPower*(grazing+(1-grazing)*Math.sqrt(facing))*
+   (1+p*(.36*near+.26*grain-.51))
+  const color=solar?(shine>.74?light:shine<.22?deep:hue):
+   near<.28?deep:shine+.36*near>.89?light:hue
+  const radius=1.14+.84*near+.38*shine+lit*(.25*grain-.22-.15*(1-facing))
+  const alpha=(power*(.61+.35*lit)+.09*energy+(pattern===1?.24:.32)*wave)*(1-.058*loose)
+  if(lit&&rank<32)mist(ctx,px,py,12,color,.18*lit)
+  speck(ctx,px,py,radius*scale*(1+.06*wave),color,alpha)
+  if(lit&&rank===Math.ceil(hours)-1){
+   mist(ctx,px,py,20+14*bloom,light,.44)
+   speck(ctx,px,py,3.2,light,1)
+  }
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
+}
+function show(n){
+ $('hoursLabel').textContent='Hours in '+year
+ hours=n
+ $('hours').textContent=n.toLocaleString('en-US');$('earnedBar').style.width=n/50+'%'
+ $('art').ariaLabel=palettes[pattern][0]+', '+n+' of 5,000 dots illuminated'
+ draw()
+}
+function choose(i){
+ paintDial(palettes[i])
+ pattern=i;paintedAt=-100;document.body.style.setProperty('--accent',palettes[i][1])
+ Array.from($('patterns').children).forEach((b,j)=>b.ariaPressed=String(j===i))
+ show(hours)
+}
+palettes.forEach(([name,hue],i)=>{
+ const b=document.createElement('button');b.innerHTML='<canvas width="100" height="100" aria-hidden="true"></canvas>'+name
+ const ctx=b.firstChild.getContext('2d');ctx.fillStyle=hue
+ for(const {x,y} of shapes[i]){ctx.globalAlpha=.38;ctx.fillRect(49+x*.098,49+y*.098,2,2)}
+ b.onclick=()=>choose(i);$('patterns').append(b)
+})
+new ResizeObserver(()=>{paintedAt=-100;draw()}).observe($('art'))
+quietArt.addEventListener('change',()=>draw())
+hours=liveHours();choose(0)
+let sound='Postlude',player=new Audio('/dumbwatch/sounds/Postlude.mp3')
+function toggleSound(open){$('soundBox').hidden=!open;$('sound').ariaExpanded=String(open);if(!open)player.pause()}
+$('sound').onclick=()=>toggleSound($('soundBox').hidden)
+for(const name of ['Postlude','Dusk','Stillness','Silent']){
+ const b=document.createElement('button');b.textContent=name;b.ariaPressed=String(name===sound)
+ b.onclick=()=>{player.pause();sound=name;for(const el of $('soundBox').querySelectorAll('button'))el.ariaPressed=String(el===b)
+ if(sound!=='Silent'){player.src='/dumbwatch/sounds/'+name+'.mp3';player.play().catch(()=>{})}}
+ $('soundBox').append(b)
+}
+document.addEventListener('pointerdown',e=>{if(!$('soundBox').hidden&&!e.target.closest('#soundBox,#sound'))toggleSound(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleSound(false)})
+$('full').hidden=!document.fullscreenEnabled
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.onfullscreenchange=()=>$('full').ariaLabel=$('full').title=document.fullscreenElement?'Exit full screen':'Full screen'
+function paint(){
+ let s=Math.ceil(left/1000)
+ const str=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0'))
+ $('digits').querySelectorAll('span').forEach((el,i)=>el.textContent=str[i])
+ $('digits').ariaLabel=str.join(':')
+}
+function controls(){
+ $('state').textContent={ready:'Focus timer',running:'In focus',paused:'Paused',done:'Complete'}[mode]
+ $('start').innerHTML=svg(mode!=='running')+{ready:'Start',running:'Pause',paused:'Resume',done:'Repeat'}[mode]
+ $('reset').hidden=mode!=='paused'
+ document.querySelectorAll('nav button').forEach(b=>{b.disabled=['running','paused'].includes(mode);b.ariaPressed=String(minutes===+b.dataset.min)})
+ paint()
+}
+function ready(){left=minutes*60000;mode='ready';controls()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{minutes=+b.dataset.min;ready()})
+$('reset').onclick=ready
+// Do not award a block after a device suspension. Allow normal background timer throttling.
+let lastTick=Date.now()
+function tick(){
+ const gap=Date.now()-lastTick
+ lastTick=Date.now()
+ if(mode==='running'&&(gap>90000||gap< -1000))ready()
+ const current=focusYear(new Date())
+ if(year!==current){year=current;earned=readMinutes();show(liveHours())}
+ if(mode!=='running')return
+ const old=left;left=Math.max(0,end-Date.now())
+ if(!left){mode='done';controls();finishFocus();if(sound!=='Silent'){player.currentTime=0;player.play().catch(()=>{})}}
+ else if(Math.ceil(left/1000)!==Math.ceil(old/1000))paint()
+}
+$('start').onclick=()=>{
+ if(mode==='running'){tick();if(!left)return;mode='paused'}
+ else{show(liveHours());player.pause();if(mode==='done')left=minutes*60000;lastTick=Date.now();end=lastTick+left;mode='running'}
+ controls()
+}
+setInterval(tick,150);controls()
+let local=false,clockOpen=false,glassKey='',depth=250,frameId,previous=0
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+const radius=h=>5+145*(1-Math.exp(-((h/114)**1.72)))
+let daylight=0,twilight=0,skyPhase=0
+function speck(c,x,y,r,col,alpha){
+ c.globalAlpha=Math.min(1,Math.max(0,alpha));c.fillStyle=col
+ c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+}
+function mist(c,x,y,r,col,alpha){
+ const g=c.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,col);g.addColorStop(1,col+'00')
+ c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+}
+const glassScale=1.025,glassCenter=12
+let funnel=0
+// Use one surface for the settled sand and the particles moving over it.
+const slope=(x,z,r)=>.52*r-3.6*sin(x*.048+z*.035)*Math.min(1,r/65)
+let grainSets
+function hourglass(p){
+ const c=$('glass').getContext('2d'),[,color,light,deep]=palettes[pattern]
+ c.setTransform(2,0,0,2,640,608);c.clearRect(-320,-304,640,640);c.translate(0,glassCenter);c.scale(glassScale,glassScale)
+ if(!grainSets){
+ let seed=963
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ // Sample volume in each chamber. Sorting by height plus a radial slope
+ // builds a conical pile below and a shallow funnel above.
+ const grains=[]
+ for(let i=0;i<67000;i++){
+  const h=rand()*226,r=150*sqrt(rand()),t=rand()*tau
+  if(r>=radius(h)-2)continue
+  const x=r*cos(t),z=r*sin(t)
+  grains.push({x,z,h,r,top:h-.15*r,bottom:h-slope(x,z,r),seed:rand()})
+ }
+ grainSets={top:grains.slice().sort((a,b)=>a.top-b.top),bottom:grains.sort((a,b)=>a.bottom-b.bottom)}
+ }
+ const lower=Math.floor(grainSets.top.length*p)
+ for(const sign of [-1,1]){
+  const key=sign===1?'bottom':'top'
+  const grains=grainSets[key]
+  const cut=grains[grains.length-lower]?.[key]??226
+  if(sign===1)depth=Math.max(0,cut)
+  else funnel=cut
+  for(let i=sign===1?grains.length-lower:0;i<(sign===1?grains.length:grains.length-lower);i++){
+   const g=grains[i],{x,z,h,r,seed}=g
+   const y=sign*h+z*.218
+   const crest=Math.abs(g[key]-cut)<3.3
+   const relief=sin(.092*g[key]+.018*x+.65*sin(x*.031+z*.024))
+   const lit=.4+z*.0022-x*.002*sin(skyPhase*tau)+.13*relief+.29*seed
+   speck(c,x,y,.42+seed*.77,crest||lit>.91?light:lit>.53?color:deep,.33+.53*seed)
+  }
+ }
+ // A neck and two rims built from curved meridians of glass beads.
+ for(const sign of [-1,1]){
+  // Thin curved highlights over a faint point mesh.
+  for(const flank of [-1,1]){
+   for(const [inset,width,alpha] of [[0,1.15,.76],[2,.65,.39],[6,.55,.22]]){
+    c.beginPath()
+    for(let j=0;j<=228;j++){
+     const r=radius(j)
+     c.lineTo(flank*r*(1-inset/150),sign*j)
+    }
+    c.lineWidth=width;c.strokeStyle=light;c.globalAlpha=alpha;c.stroke()
+   }
+  }
+  for(let i=0;i<=78;i++){
+   const h=228*i/78,r=radius(h),n=Math.ceil(1.35*r)
+   for(let j=0;j<n;j++){
+    const a=tau*j/n+.002*h*sign,z=r*sin(a),x=r*cos(a)
+    const stripe=Math.max(0,cos(3*a+.005*h+sign*.7))**14
+    const edge=Math.abs(cos(a))**12
+    speck(c,x,sign*h+z*.218,.77+.43*edge,stripe>.6?light:color,.063+.32*edge+.23*stripe+(z<0?.02:.04))
+   }
+  }
+  for(let j=0;j<5;j++){
+   const r=150+5*sin(Math.PI*j/4)
+   for(let i=0;i<280;i++){
+    const a=tau*i/280
+    speck(c,r*cos(a),sign*(228+j*2.3)+r*sin(a)*.218,j%4?1:1.32,j%4?color:light,(.58+.29*cos(a*2+.5*j))*(sign===1&&sin(a)<0?.32:1))
+   }
+  }
+ }
+}
+// A continuous banked flight. The paper folds hinge at the shoulders.
+function paperBird(c,t,a,hue,light,deep,alpha){
+ const yaw=a+Math.PI/2
+ const side=cos(yaw),toward=sin(yaw)
+ const beat=t*8.2+.55*sin(t*2)
+ const flap=.28+.68*(.5+.5*sin(t*1.31))**2
+ const bank=.34*sin(2*a+.3)+.13*cos(t)
+ const pitch=-.44*cos(2*a+.6)
+ function point(f,h,w=0){
+  const lift=h*cos(bank)+w*sin(bank),across=w*cos(bank)-h*sin(bank)
+  const forward=f*cos(pitch)-lift*sin(pitch)
+  return [forward*side-across*toward,-lift*cos(pitch)-f*sin(pitch)+.29*(forward*toward+across*side)]
+ }
+ function fold(points,col,opacity){
+  c.beginPath()
+  for(const p of points)c.lineTo(...p)
+  c.closePath();c.fillStyle=col;c.globalAlpha=alpha*opacity;c.fill()
+  c.lineWidth=.76;c.strokeStyle=light;c.stroke()
+ }
+ const chest=point(8,-6),spine=point(3,5),tail=point(-15,1),neck=point(13,6)
+ function wing(s){
+  const lift=.49+flap*sin(beat)
+  const elbow=point(6,17*sin(lift),s*17*cos(lift))
+  const tipAngle=lift-.18+.28*flap*sin(beat-.86)
+  const tip=point(-14,17*sin(lift)+25*sin(tipAngle),s*(17*cos(lift)+25*cos(tipAngle)))
+  const edge=point(-13,11*sin(lift),s*12*cos(lift))
+  fold([spine,elbow,edge,tail],deep,.83)
+  fold([edge,elbow,tip],hue,.86)
+  fold([edge,tip,point(-19,16*sin(lift),s*16*cos(lift))],deep,.86)
+  fold([spine,elbow,point(1,7*sin(lift),s*7*cos(lift))],light,.78)
+ }
+ const near=side>=0?1:-1
+ wing(-near)
+ for(const s of [-1,1])fold([tail,point(-34,8,s*10),point(-7,-3,s*2)],s===near?hue:deep,.92)
+ fold([tail,spine,neck,chest],hue,1)
+ fold([tail,point(1,0,near*5),chest],deep,1)
+ fold([spine,point(14,12),chest],light,.91)
+ fold([point(14,12),point(24,6),point(12,6)],hue,.98)
+ wing(near)
+}
+function paperFish(c,t,a,hue,light,deep,panel){
+ const heading=-sin(a),cross=cos(a)
+ const swish=sin(t*4.4+.46*sin(t*1.7))
+ c.rotate(.23*cos(2*a)*heading+.045*swish)
+ // The paper turns edge-on. Only the central crease has any depth.
+ const point=(x,y,z=0)=>[x*heading-z*cross,y+.14*(x*cross+z*heading)]
+ const face=(color,strength,...vertices)=>panel('M'+vertices.join(' L')+' Z',color,strength)
+ const nose=point(24,-1),top=point(2,-15),belly=point(2,13),hinge=point(-16,0)
+ const side=Math.tanh(heading*6)
+ const ridge=point(0,0,side*4)
+ const tip=(y)=>point(-32+2*swish*swish,y+2*swish,7*swish)
+ const crease=point(-25,swish,4*swish)
+ face(deep,.96,hinge,tip(-15),crease)
+ face(hue,.91,hinge,crease,tip(15))
+ face(deep,.96,hinge,point(-10,-18),top)
+ face(hue,.98,hinge,top,ridge)
+ face(deep,.96,hinge,ridge,belly)
+ face(light,.86,top,nose,ridge)
+ face(hue,.98,ridge,nose,belly)
+ face(deep,.86,ridge,point(-12,13,side*(7+swish)),belly)
+}
+function drawVisitor(front,back,t){
+ const a=t*tau/[27,32,38][pattern]+[.67,.45,.64][pattern]
+ const [x,y,z]=pattern===0?
+  [219*cos(a),-28+108*sin(2*a+.6)+24*sin(3*a)+2*sin(t*8.2),195*sin(a)]:
+  pattern===1?
+  [208*cos(a)+15*sin(5*a)+8*sin(2.6*t),-26+122*sin(2*a-.9)+23*sin(5*a)+8*sin(t*3.1),195*sin(a)]:
+  [218*cos(a),16+86*sin(2*a)+19*sin(5*a)+3*sin(t*2.2),198*sin(a)]
+ const c=z<0?back:front
+ const [,hue,light,deep]=palettes[pattern]
+ const size=.95+z*.00155,alpha=z<0?.52:1
+ c.save()
+ c.setTransform(1.5,0,0,1.5,480,456)
+ c.translate(x,y);c.scale(size,size)
+ mist(c,0,0,39,hue,.14*alpha)
+ c.globalCompositeOperation='source-over'
+ const line=(path,color,width,a)=>{
+  c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=a*alpha;c.stroke(new Path2D(path))
+ }
+ function panel(path,shade,a){
+  c.fillStyle=shade;c.globalAlpha=a*alpha;c.fill(new Path2D(path))
+  line(path,light,.83,.87)
+ }
+ if(pattern===0)paperBird(c,t,a,hue,light,deep,alpha)
+ else if(pattern===2)paperFish(c,t,a,hue,light,deep,panel)
+ else{
+  const phase=10*t+1.65*sin(2.2*t),fold=.5+.5*sin(phase)
+  c.rotate(.62*cos(t*tau/32+.45+Math.PI/2)+.29*sin(t*1.94))
+  // Both pairs share the center crease. The hindwings trail by 45 ms.
+  const lag=t-.045,trail=.5+.5*sin(10*lag+1.65*sin(2.2*lag))
+  const shear=.15*sin(t*1.8)
+  for(const sign of [-1,1]){
+   const spread=1+.085*sin(t*1.72+sign*.38)
+   c.save()
+   c.transform(sign*(.36+.62*trail)*spread,-.28*(1-trail),shear,1,0,0)
+   panel('M0 -5 L19 1 14 23 0 6 Z',deep,.9)
+   panel('M0 -5 L14 23 0 6 Z',hue,.79)
+   panel('M19 1 L14 23 10 7 Z',light,.19+.36*trail)
+   c.restore()
+  }
+  for(const sign of [-1,1]){
+   c.save()
+   c.transform(sign*(.33+.67*fold),-.3*(1-fold),shear,1,0,0)
+   panel('M0 -5 L33 -24 26 -2 17 4 Z',deep,.94)
+   panel('M0 -5 L33 -24 9 -4 Z',hue,.66+.27*fold)
+   panel('M0 -5 L26 -2 17 4 Z',hue,.7)
+   c.restore()
+  }
+ }
+ c.restore()
+}
+// Drift through the waist of the hourglass. The two layers travel at
+// different speeds, with a slow expansion shared by all their strands.
+function drawWind(ctx,t,hue,light){
+ const pulse=.5+.5*sin(.63*t)
+ ctx.save()
+ for(let layer=0;layer<2;layer++){
+  const speed=layer?17:24
+  const spacing=layer?4.6:3.9
+  for(let j=-15;j<=15;j++){
+   const v=j/15,flow=t*speed+v*12
+   const weight=(1-v*v)*(layer?.16:.26)*(.68+.32*pulse)
+   ctx.fillStyle=j%5?hue:light
+   for(let i=-82;i<=82;i++){
+    const x=i*spacing+flow%spacing
+    if(Math.abs(x)>=316)continue
+    const a=x*.013-t*.39+layer*2.6
+    const spread=.21+.79*(1-Math.exp(-x*x/17000))
+    const bend=(layer?68:-44)+48*sin(a+.85*v)+18*cos(1.7*a-.7*v+t*.16)
+    const y=glassCenter+spread*(bend+v*(51+21*pulse))+11*sin(a*.65+v)
+    const edge=1-(x/316)**4
+    const clear=Math.min(1,Math.max(0,(Math.abs(x)-glassScale*radius(Math.abs(y-glassCenter)/glassScale))/42))
+    const gust=.34+.66*(.5+.5*cos(x*.024-t*.82+v*1.6+layer*2))**2
+    ctx.globalAlpha=weight*edge*edge*clear*gust
+    if(ctx.globalAlpha>.006)ctx.fillRect(x,y,layer?1.32:1.72,1.28)
+   }
+  }
+ }
+ ctx.restore()
+}
+function fall(t){
+ if(!clockOpen)return
+ if(!motion.matches)frameId=requestAnimationFrame(fall)
+ if(t&&t-previous<33)return
+ previous=t
+ const sky=$('sky').getContext('2d'),c=$('stream').getContext('2d')
+ const [,hue,light,deep]=palettes[pattern],time=motion.matches?0:t*.001
+ const now=new Date(),sec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds()+now.getMilliseconds()/1000
+ const turn=motion.matches?1:Math.min(1,sec/4)
+ $('glass').style.transformOrigin='50% '+(304+glassCenter)/6.4+'%'
+ $('glass').style.transform=turn<1?'rotate('+(-180*(1-turn*turn*(3-2*turn)))+'deg)':'none'
+ for(const layer of [sky,c]){
+  layer.setTransform(1.5,0,0,1.5,480,456)
+  layer.clearRect(-320,-304,640,640)
+  layer.globalCompositeOperation='lighter'
+ }
+ const side=-sin(skyPhase*tau),night=1-daylight
+ // A soft key light travels from one shoulder to the other during the day.
+ drawWind(sky,time,hue,light)
+ const breath=sin(time*.38)
+ mist(sky,0,12,302,hue,.046+.012*breath)
+ mist(sky,side*84,-78,220,'#86bfff',.103*daylight)
+ mist(sky,-side*91,75,216,'#767cff',.137*night)
+ mist(sky,side*121,-56,195,'#ff874d',.24*twilight)
+ mist(sky,-side*96,132,177,deep,.091+.014*breath)
+ mist(sky,0,glassCenter+(depth-52)*.55,133,hue,.078)
+ c.translate(0,glassCenter);c.scale(glassScale,glassScale)
+ if(turn<1)return
+ // Light travels continuously over the curved glass.
+ for(const sign of [-1,1])for(const flank of [-1,1]){
+  for(let j=0;j<86;j++){
+   const h=12+j*2.48,r=radius(h)
+   const angle=.48+.16*sin(h*.014+time*.48+sign)+.05*flank
+   const strength=.24*sin(Math.PI*j/86)**2
+   for(let k=0;k<5;k++){
+    const a=angle+.033*k
+    speck(c,flank*r*cos(a),sign*h+.218*r*sin(a),1.12,light,strength*(1-.17*k))
+   }
+  }
+ }
+ // A moving reflection curves round the inside lip and down the exposed glass.
+ for(const flank of [-1,1]){
+  for(let j=0;j<72;j++){
+   const h=228-j*1.92,r=radius(h),u=j/72
+   const angle=.75+.24*sin(time*.32+u*2.8+flank)+.11*flank*side
+   const fade=(1-u)**1.6*(.36+.14*flank*side+.1*sin(time*.46+flank))
+   for(let k=-7;k<=7;k++){
+    const a=angle+k*.021
+    speck(c,flank*r*cos(a),-h+.218*r*sin(a),.95,k===0?light:hue,fade*(1-Math.abs(k)/8)**2)
+   }
+  }
+ }
+ for(let i=0;i<300;i++){
+  const a=tau*i/300,r=148+sin(a*3+time*.33)
+  const shine=(.5+.5*cos(3*a+time*.45))**6
+  speck(c,r*cos(a),-230+.218*r*sin(a),1.32,light,shine*.76)
+ }
+ mist(c,0,0,36,hue,.18)
+ // Light reflected in the thick edges of the two lips.
+ for(const sign of [-1,1]){
+  for(const flank of [-1,1]){
+   const a=flank*(.26+.24*sin(.3*time+sign))+(flank<0?Math.PI:0)
+   mist(c,151*cos(a),sign*232+33*sin(a),24,light,.105)
+  }
+ }
+ // A shallow funnel feeds the narrow neck. Each path starts on its surface.
+ for(let i=0;i<215;i++){
+  const age=(time*.24+i*.618034)%1,theta=i*1.417+1.8*sin(i*3.74)
+  const r=(1-age**3)*Math.min(96,radius(funnel)*.89)
+  const h=funnel+.15*r
+  if(h>225||h<1)continue
+  speck(c,r*cos(theta),-h+.218*r*sin(theta),.98,light,.62*sin(Math.PI*age))
+ }
+ const flight=1.03*sqrt(depth/226)
+ const reach=Math.min(144,Math.max(0,(226-depth)/.52),radius(depth)*1.43)
+ const surface=(r,a,bounce,size,color,alpha)=>{
+  const x=r*cos(a),z=r*sin(a),h=depth+slope(x,z,r)
+  if(h>226||r>=radius(h)-1)return
+  speck(c,x,h+.218*z-bounce,size,color,alpha)
+ }
+ // Ballistic grains spread slightly in flight, then lose energy on impact.
+ for(let i=0;i<420;i++){
+  const age=(time+i*1.618034)%3.8,a=i*2.39996+sin(i*11)
+  const size=.91+.29*sin(i*1.7)
+  if(age<flight){
+   const y=226*(age/1.03)**2,x=(1.23+age*2.05)*cos(a)+.32*sin(time*2-y*.037)
+   speck(c,x,y,size,i%3?hue:light,.84)
+  }else{
+   const u=(age-flight)/(1.58+.72*sin(i*3.18))
+   if(u>=1||reach<1)continue
+   const r=reach*(.58+.37*cos(7*i))*(1-(1-u)**2)
+   const bounce=(6+3*sin(i))*Math.abs(sin(12*u))*Math.exp(-u*6)
+   surface(r,a,bounce,size+.13,i%3?light:hue,(1-u*u)*(.71+.23*sin(a)))
+  }
+ }
+ // Small groups slip down a shared face of the pile in successive waves.
+ for(let k=0;k<3;k++){
+  const cycle=time/6.6+k/3,axis=.32+2.49*(.5+.5*sin(Math.floor(cycle)*7.7+k*4))
+  for(let i=0;i<124;i++){
+   const u=(cycle%1)*2.25-.44*(1+sin(i*3.71))
+   if(u<0||u>1||reach<7)continue
+   const r=reach*(.05+(.74+.19*sin(i*5.23))*u*u*(3-2*u))
+   const a=axis+(.09+.18*u)*cos(i*9.17)+.05*sin(u*6)
+   surface(r,a,1.2* Math.abs(sin(17*u+i)),.92,i%4?light:hue,.69*sin(Math.PI*u))
+  }
+ }
+ drawVisitor(c,sky,time)
+ if(depth>0)mist(c,0,depth,26,light,.13+.025*sin(time*2.2))
+}
+function updateTime(){
+ if(!clockOpen)return
+ const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),start=new Date(y,m,d),endDay=new Date(y,m,d+1)
+ const minute=(now.getHours()*60+now.getMinutes())
+ const seconds=local?now.getHours()*3600+now.getMinutes()*60+now.getSeconds():Math.ceil((endDay-now)/1000)
+ $('reading').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+ const key=pattern+'-'+Math.floor(+now/60000)+'-'+start.getTime()
+ if(key===glassKey)return
+ glassKey=key
+ $('dateLine').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})
+ const days=(Date.UTC(y,11,31)-Date.UTC(y,m,d))/86400000
+ $('yearLine').innerHTML='<strong>'+days+(days===1?' day':' days')+'</strong> left in '+y
+ skyPhase=minute/1440
+ const elevation=-cos(skyPhase*tau)
+ daylight=Math.max(0,Math.min(1,.5+elevation*2))
+ twilight=Math.exp(-18*elevation*elevation)
+ hourglass((now-start)/(endDay-start))
+ if(motion.matches)fall(0)
+}
+function setDisplay(){
+ $('timeLabel').textContent=local?'Local time':'Time left today'
+ $('actionLabel').textContent=local?'Show time left':'Show local time'
+ updateTime()
+}
+$('switchTime').onclick=()=>{local=!local;setDisplay()}
+let lastLap=0,chronoOpen=false,running=false,stored=0,origin=0,chronoFrame,split=0,lapCount=0,fastest=Infinity,slowest=0
+const pad=n=>String(n).padStart(2,'0')
+function stamp(cs,full=false){
+ const h=Math.floor(cs/360000)
+ return (full||h?pad(h)+':':'')+pad(Math.floor(cs/6000)%60)+':'+pad(Math.floor(cs/100)%60)+'.'+pad(cs%100)
+}
+let orreryKey='',lapRippleAt=0
+function dialArt(){if(chronoOpen)drawOrrery(elapsedMs())}
+new ResizeObserver(dialArt).observe($('orrery'))
+function drawOrrery(ms){
+ const canvas=$('orrery'),w=Math.min(1600,2*canvas.clientWidth)
+ if(!w)return
+ const t=motion.matches?0:ms/1000
+ const life=motion.matches?0:performance.now()/1000
+ const key=[Math.floor(life*35),w,pattern,split,running].join('/')
+ if(key===orreryKey)return
+ orreryKey=key
+ if(canvas.width!==w){canvas.width=w;canvas.height=w}
+ const c=canvas.getContext('2d'),[,hue,light,deep]=palettes[pattern]
+ c.setTransform(w/640,0,0,w/640,w/2,w*.46)
+ c.clearRect(-320,-296,640,644)
+ const age=lapCount&&!motion.matches?life-lapRippleAt:100
+ const pulse=(1+cos(t*tau))*.5
+ function glow(x,y,r,col,alpha){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,col);g.addColorStop(1,col+'00')
+  c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+ }
+ function dot(x,y,r,col,alpha){
+  c.fillStyle=col;c.globalAlpha=alpha;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+ }
+ c.globalCompositeOperation='lighter'
+ // The ambient cycle continues through pauses. Elapsed time adds pace without a phase jump.
+ const drift=sin(life*.135),breath=sin(life*.72+t*.23)
+ const roll=-.20+.09*drift,cr=cos(roll),sr=sin(roll)
+ for(let i=0;i<470;i++){
+  const layer=.5+.5*cos(i*16)
+  const x=300*sin(i*716.3)+layer*11*drift,y=256*cos(i*371.3)+layer*8*sin(.18*life)
+  const a=(.34+.24*cos(i+life*.61))*(1-(x/315)**6)*(1-(y/270)**4)
+  dot(x,y,.5+layer*.77,i%3?light:hue,a)
+  if(!(i%17))glow(x,y,8,hue,a*.51)
+ }
+ const spiral=pattern===1,tide=pattern===2
+ const lapGlow=age<3?age*4*Math.exp(1-age*4):0
+  // Sample the sheet in its own plane, then apply perspective and roll.
+  const inclination=.66+.098*sin(life*.19+.45)
+  const st=sin(inclination),ct=cos(inclination)
+  const arms=tide?2:5
+  for(let j=0;j<100;j++){
+   const r=44+j*3.55,points=Math.ceil(r*.94)
+   const front=age>3?0:Math.exp(-(((age*148-r)/21)**2))
+   const taper=Math.max(0,1-(r/400)**3)**2
+   const hollow=54*Math.exp(-((r/103)**2))
+   // The particles orbit at different rates through a coherent pair of
+   // spiral arms. The arms keep their shape even during long sessions.
+   const orbit=spiral?(life*.07+t*.16)*150/(60+r):life*.035
+   const winding=spiral?5.4*Math.log(r/130)-life*.15-t*.21:0
+   for(let i=0;i<points;i++){
+    const a=tau*(i+.5*(j%2))/points+orbit
+    const swirl=spiral?2*a+winding+.24*sin(3*a-life*.28):arms*a+.022*r-life*.58
+    const ridge=spiral?(.5+.5*cos(swirl))**3:0
+    const ripple=spiral?r*.079+.55*life+.38*t+.84*sin(swirl):
+     tide?r*.077-life*.87-t*.65+.67*sin(swirl):r*.091-1.04*life+1.28*sin(swirl)+.55*cos(2*a+life*.39)
+    const radius=spiral?r+5*sin(swirl)+3*sin(3*a+.009*r-life*.26):r+8*sin(swirl)+5*cos(3*a-.73*life)
+    const x=radius*cos(a),z=radius*sin(a)
+    const h=14+hollow*(spiral?1.28:1)+7*sin(ripple)+6*cos(swirl)-16*front+9*ridge
+    const depth=z*ct-h*st,y=z*st+h*ct,k=990/(990-depth)
+    const X=(x*cr-y*sr)*k,Y=(x*sr+y*cr)*k
+    if(Math.abs(X)>=318||Y>336||Y< -288)continue
+    const fade=taper*(1-(X/318)**6)**2*(1-(Y/(Y>0?336:288))**6)**2
+    const crest=.5+.5*cos(ripple)
+    const size=k*(1.05+1.12*crest+.55*front)
+    c.globalAlpha=Math.min(1,fade*(.095+.34*crest*crest+.58*front+.37*ridge))
+    c.fillStyle=front>.4||crest>.95?light:crest>.26?hue:deep
+    c.fillRect(X-size/2,Y-size/2,size,size)
+   }
+  }
+ if(spiral){
+  // Stylized lensing: the far side of the disk curves over the shadow.
+  // A thinner secondary image curls underneath it.
+  c.save();c.rotate(roll-.08)
+  const radius=54+2*breath,opening=.16+.035*sin(.22*life)+.022*breath
+  const diskScale=1+.027*breath
+  const flow=life*.32+t*.77
+  glow(0,0,182+10*breath,hue,.22+.075*breath)
+  glow(0,0,93,light,.21)
+  c.globalCompositeOperation='source-over'
+  dot(0,0,radius,'#050e14',1)
+  c.globalCompositeOperation='lighter'
+  for(let i=0;i<420;i++){
+   const a=tau*i/420,x=radius*cos(a),y=radius*sin(a)
+   dot(x,y,.92,light,.54-.3*cos(a))
+   if(i%4===0)glow(x,y,11,hue,.19-.12*cos(a))
+  }
+  for(let j=0;j<54;j++){
+   const f=j/53,r=(78+155*f)*diskScale,travel=flow*(78/(78+155*f))**1.5
+   const strength=(1-f)**1.6*(.66+.34*cos(1.7*j+.6*sin(j)))
+   for(let i=0;i<260;i++){
+    const a=tau*(i+j*.382)/260+travel
+    const z=sin(a),k=930/(930-r*z),x=r*cos(a)*k
+    const hot=.5+.5*cos(3*a-3*travel+.23*j+.54*sin(7*a-7*travel+j*.28))
+    const y=z*r*opening*k+1.7*sin(4*a-4*travel+j*.29)
+    const power=(.21+.66*hot)*strength*(.85-.48*cos(a))
+    const bend=z<0?Math.exp(-((x/(77+24*f))**2))*z*z:0
+    const Y=y-bend*(49+9*f+4*breath)
+    if(z>=0||x*x+Y*Y>radius*radius){
+     c.globalAlpha=Math.min(1,power*(1+.1*breath+.42*lapGlow))
+     c.fillStyle=hot>.8&&j<25?light:j<31?hue:deep
+     c.fillRect(x-1,Y-1,2*k,1.85*k)
+    }
+    if(z<0&&j<32){
+     const y2=-y+bend*(46-21*f)
+     if(x*x+y2*y2>radius*radius)dot(x,y2,.85,hue,power*.55)
+    }
+   }
+  }
+  c.restore()
+ }else if(tide){
+  // Magnetic colatitude traces a dipole r = L sin²(theta).
+  // Rotate the magnetic axis about the spin axis once per 12 elapsed seconds.
+  const phase=t*tau/12+.65+.11*drift
+  const axis=.41*cos(phase)+.18, inclination=.36*sin(phase)+.19
+  const ci=cos(inclination),si=sin(inclination)
+  const R=32+breath+1.1*pulse
+  c.save();c.rotate(axis)
+  glow(0,0,176,hue,.25+.045*breath)
+  for(let j=0;j<34;j++){
+   const lon=j*2.39996+.13*life+t*.24
+   const L=98+96*(j%7)/6+7*breath
+   const start=Math.asin(sqrt(R/L))
+   for(let i=0;i<=130;i++){
+    const u=i/130,a=start+(Math.PI-2*start)*u
+    const r=L*sin(a)**2,side=r*sin(a),h=r*cos(a),depth=side*sin(lon)
+    const z=depth*ci+h*si,k=890/(890-z)
+    const x=k*side*cos(lon),y=k*(depth*si-h*ci)
+    if(x*x+y*y<R*R)continue
+    const stream=(.5+.5*cos(tau*(u-.14*life-.17*t)+j))**6
+    dot(x,y,k*(.8+.52*stream),stream>.81?light:sin(lon)>0?hue:deep,
+     (.105+.32*stream+.14*lapGlow)*k)
+   }
+  }
+  // Opposed cones of dust and light fade before reaching the canvas edge.
+  for(const sign of [-1,1]){
+   const lightLevel=.76+.16*sign*si+.08*pulse
+   for(let j=0;j<28;j++){
+    const a=j*2.39996+phase+.18*life
+    for(let i=0;i<94;i++){
+     const f=(i+.5*sin(j)+1)/95,h=sign*(R*.7+224*f)
+     const width=(5+22*f)*sqrt((j+1)/28),z=width*sin(a)
+     const k=930/(930-z*ci-h*si)
+     const x=k*width*cos(a),y=k*(z*si-h*ci)
+     const flow=.5+.5*cos(13*f-life*1.3-t*3+j*.3)
+     dot(x,y,.94*k,j<8?light:hue,lightLevel*(.16+.32*flow)*(1-f)**1.6)
+    }
+   }
+   glow(0,-sign*R*ci,53,hue,.38+.22*lapGlow)
+  }
+  c.globalCompositeOperation='source-over'
+  dot(0,0,R,'#242452',1)
+  c.globalCompositeOperation='lighter'
+  glow(0,0,R*2.4,hue,.55+.07*pulse)
+  for(let i=0;i<1700;i++){
+   const v=2*i/1700-1,a=i*2.39996+phase+life*.35,r=sqrt(1-v*v)
+   const z=r*sin(a)
+   if(z<0)continue
+   dot(R*r*cos(a),R*v,1.04,light,.25+.18*cos(4*a+v*11+life)+.21*v*v)
+  }
+  glow(0,0,R*1.2,light,.32+.16*lapGlow)
+  c.restore()
+ }else{
+  const R=58+1.9*breath
+  const turn=t*tau/60+life*.032
+  glow(0,0,228+10*breath,hue,.24+.065*lapGlow)
+  glow(0,0,118+7*breath,deep,.48+.08*pulse)
+  // Project a rotating shell with streams of hot gas at different latitudes.
+  c.globalCompositeOperation='source-over'
+  dot(0,0,R,'#692819',1)
+  c.globalCompositeOperation='lighter'
+  glow(-9,-7,R*1.35,hue,.58+.12*breath)
+  // A lap lights the core first, then the limb as the sheet wave reaches it.
+  if(lapGlow)glow(0,0,R*1.65,light,.095*lapGlow)
+  c.save();c.rotate(roll)
+  for(let j=0;j<79;j++){
+   const y=2*(j+.5)/79-1,r=sqrt(1-y*y),n=Math.ceil(73*r)
+   for(let i=0;i<n;i++){
+    const a=Math.PI*(i+.5)/n,x=r*cos(a),z=r*sin(a)
+    const u=a+turn+.24*sin(.43*life+5*y)
+    const flow=sin(8*u+sin(11*y+life*.4)*2)+cos(y*13+2*sin(4*u-.42*life))
+    const heat=.5+.5*sin(16*y+2.5*flow+sin(20*u+life*.72))
+    const edge=(1-z)**2
+    const surge=age<1.4?lapGlow*Math.exp(-(((R*sqrt(1-z*z)-148*age)/26)**2)):0
+    dot(R*x,R*y,.99,heat>.67?light:hue,.16+.33*heat+.23*edge+.055*pulse+.11*surge)
+   }
+  }
+  // Low filaments hug the limb. Laps affect the light only.
+  for(let i=0;i<360;i++){
+   const a=i*tau/360+turn
+   const length=5+11*(.5+.5*sin(7*a+life*.6+sin(12*a-life)))**2
+   for(let j=0;j<7;j++){
+    const f=(j+.5*cos(31*i)+.5)/7
+    const r=R+length*f,b=a+.08*f*sin(life*.65+4*a)
+    dot(r*cos(b),r*sin(b),.88,j<2?light:hue,.55*(1-f)**2)
+   }
+  }
+  for(let i=0;i<9;i++){
+   const root=i*2.39996+turn+.18*sin(i*5+life*.24)
+   const surge=(.5+.5*sin(i*2.4+life*.57))**2
+   const lift=4+surge*(13+4*sin(i*3.7))
+   const lean=.7*sin(i*3.2+life*.28)
+   for(let strand=0;strand<5;strand++){
+    const s=strand/4
+    for(let j=0;j<=58;j++){
+     const f=j/58,arc=sin(f*Math.PI)
+     const a=root+(.09+.08*surge+.055*s)*cos(f*Math.PI)+arc*(.15*sin(i+life*.32)+.04*sin(7*f+4*s+life))
+     const r=R+arc*lift*(.69+.38*s)
+     const z=arc*lean*lift*cos(f*Math.PI),k=740/(740-z)
+     const stream=(.5+.5*cos(tau*(f-.21*life-.14*t)+i+2*s))**3
+     dot(r*cos(a)*k,r*sin(a)*k,.85*k,s>.8||stream>.72?light:hue,(.058+.18*stream)*(.74+.26*surge+.18*lapGlow))
+    }
+   }
+  }
+  c.restore()
+ }
+ c.globalAlpha=1;c.globalCompositeOperation='source-over'
+}
+function elapsedMs(){return stored+(running?performance.now()-origin:0)}
+function renderChrono(){
+ cancelAnimationFrame(chronoFrame)
+ if(!chronoOpen)return
+ const ms=elapsedMs(),cs=Math.floor(ms/10),text=stamp(cs,true)
+ $('whole').textContent=text.slice(0,-3);$('fraction').textContent=text.slice(-3)
+ drawOrrery(ms)
+ if(running)chronoFrame=requestAnimationFrame(renderChrono)
+ else if(!motion.matches)chronoFrame=requestAnimationFrame(idleOrbit)
+}
+function idleOrbit(){
+ if(!chronoOpen||running||motion.matches)return
+ drawOrrery(stored);chronoFrame=requestAnimationFrame(idleOrbit)
+}
+$('history').onclick=()=>{$('laps').showModal();$('records').scrollTop=0}
+$('backWatch').onclick=()=>$('laps').close()
+$('laps').onclick=e=>{
+ if(e.target!==$('laps'))return
+ const r=$('laps').getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('laps').close()
+}
+function chronoControls(){
+ $('run').innerHTML=svg(!running)+(running?'Pause':stored?'Resume':'Start')
+ $('mark').disabled=!running&&!stored
+ $('mark').textContent=running||!stored?'Lap':'Reset'
+ $('chronoState').textContent=!running&&stored?'Paused':'Elapsed time'
+ $('lapNum').textContent=lapCount?'Last lap · '+pad(lapCount):'Last lap'
+ $('lapValue').textContent=lapCount?stamp(lastLap):'—'
+ $('splitValue').textContent=lapCount?stamp(split):'—'
+ $('lapNow').classList.toggle('long',split>=360000)
+ $('lapNow').classList.toggle('blank',!lapCount)
+ $('records').hidden=!lapCount;$('empty').hidden=!!lapCount;$('summary').hidden=!lapCount
+ renderChrono()
+}
+$('run').onclick=()=>{
+ if(running)stored=elapsedMs()
+ else origin=performance.now()
+ running=!running;chronoControls()
+}
+$('mark').onclick=()=>{
+ if(!running){
+  stored=lastLap=split=lapCount=slowest=0;fastest=Infinity
+  $('rows').replaceChildren()
+ }else{
+  const total=Math.floor(elapsedMs()/10),lap=total-split
+  if(lap<=0)return
+  lastLap=lap;split=total;lapCount++;lapRippleAt=performance.now()/1000
+  fastest=Math.min(lap,fastest);slowest=Math.max(lap,slowest)
+  const row=$('rows').insertRow(0)
+  for(const value of [pad(lapCount),stamp(lap),stamp(split)])row.insertCell().textContent=value
+  $('records').scrollTop=0
+  $('worst').classList.toggle('long',slowest>=360000);$('best').textContent=stamp(fastest);$('worst').textContent=stamp(slowest);$('avg').textContent=stamp(Math.round(split/lapCount))
+ }
+ chronoControls()
+}
+$('patterns').addEventListener('click',()=>{if(chronoOpen)dialArt()})
+let paceOpen=false,enabled=false,period=10,tone='Willow',due=0,ctxBell,source,previewing=false
+let ripple=-1e6,pondFrame,lastPaint=-1e6,version=0
+const sounds=new Map()
+function choices(id,list,get,set){
+ for(const item of list){
+  const b=document.createElement('button')
+  b.textContent=item;b.ariaPressed=String(get()===item)
+  b.onclick=()=>{set(item);for(const child of $(id).children)child.ariaPressed=String(child===b)}
+  $(id).append(b)
+ }
+}
+// Each interval divides the local hour into equal parts.
+const steps=[1,2,5,10,15,30,60]
+function nextAt(now){
+ const d=new Date(now)
+ let t=now-d.getSeconds()*1000-d.getMilliseconds()+60000
+ while(new Date(t).getMinutes()%period)t+=60000
+ return t
+}
+function paceUI(){
+ const now=Date.now(),when=enabled?due:nextAt(now),d=new Date(when)
+ const sec=Math.max(0,Math.ceil((when-now)/1000))
+ const countdown=pad(Math.floor(sec/60))+':'+pad(sec%60)
+ $('nextBell').textContent=pad(d.getHours())+':'+pad(d.getMinutes())
+ $('paceHeading').textContent=enabled?'Next chime at':'First chime at'
+ $('paceCaption').textContent=enabled?countdown+' remaining · '+tone:
+  period===60?'On the hour':period===1?'At the start of each minute':'Every '+period+' minutes, aligned to the clock'
+ const label=period===60?'1 hour':period+' min'
+ if($('intervalValue').textContent!==label)$('intervalValue').textContent=label
+ $('shorter').disabled=enabled||period===steps[0]
+ $('longer').disabled=enabled||period===steps.at(-1)
+ const actionLabel=enabled?'Stop':'Start'
+ if($('enable').textContent!==actionLabel||!$('enable').firstElementChild){
+  const stopIcon='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2"/></svg>'
+  $('enable').innerHTML=(enabled?stopIcon:svg(true))+actionLabel
+ }
+ $('paceLink').classList.toggle('activeBell',enabled)
+}
+function showPreview(){
+ $('listen').textContent=previewing?'Stop sound':'Preview'
+}
+function silence(){
+ version++
+ if(source){source.onended=null;source.stop();source=null}
+ previewing=false;showPreview()
+}
+function failed(e){
+ enabled=false;silence();paceUI()
+ $('paceError').textContent='Unable to play the chime. Try Preview again.'
+ console.warn(e)
+}
+async function prepare(){
+ $('paceError').textContent=''
+ ctxBell??=new (window.AudioContext||window.webkitAudioContext)()
+ if(ctxBell.state!=='running')await ctxBell.resume()
+ const key=tone
+ if(!sounds.has(key))sounds.set(key,fetch('/dumbwatch/sounds/'+key+'.mp3').then(r=>r.arrayBuffer()).then(data=>ctxBell.decodeAudioData(data)).catch(e=>{sounds.delete(key);throw e}))
+ return sounds.get(key)
+}
+async function ring(sample){
+ silence()
+ const ticket=version
+ previewing=sample;showPreview()
+ try{
+  const buffer=await prepare()
+  if(ticket!==version)return
+  source=ctxBell.createBufferSource();source.buffer=buffer;source.connect(ctxBell.destination)
+  source.onended=()=>{source=null;previewing=false;showPreview()}
+  source.start();ripple=performance.now()
+ }catch(e){if(ticket===version)failed(e)}
+}
+$('listen').onclick=()=>previewing?silence():ring(true)
+$('enable').onclick=()=>{
+ silence();enabled=!enabled
+ if(enabled){due=nextAt(Date.now());prepare().catch(failed)}
+ paceUI()
+}
+function setPeriod(value){
+ if(period===value)return
+ period=value
+ due=nextAt(Date.now())
+ paceUI()
+}
+$('shorter').onclick=()=>setPeriod(steps.filter(n=>n<period).pop()??period)
+$('longer').onclick=()=>setPeriod(steps.find(n=>n>period)??period)
+choices('tones',['Willow','Halo','Dawn','Orbit'],()=>tone,v=>{
+ silence();tone=v;if(enabled)prepare().catch(failed);paceUI()
+})
+showPreview()
+let lastPace=0
+function paceTick(){
+ const now=Date.now()
+ if(enabled){
+  if(now>=due){
+   if(now-due<5000)ring(false)
+   due=nextAt(now)
+  }else if(now<lastPace||new Date(due).getMinutes()%period)due=nextAt(now)
+ }
+ if(paceOpen&&Math.floor(now/1000)!==Math.floor(lastPace/1000))paceUI()
+ lastPace=now
+}
+setInterval(paceTick,250)
+function pond(t){
+ cancelAnimationFrame(pondFrame)
+ if(!paceOpen)return
+ if(!motion.matches)pondFrame=requestAnimationFrame(pond)
+ if(t-lastPaint<32)return
+ lastPaint=t
+ const canvas=$('pond'),c=canvas.getContext('2d'),w=Math.min(1500,Math.round(canvas.clientWidth*2))
+ if(!w)return
+ if(canvas.width!==w)canvas.width=canvas.height=w
+ c.setTransform(w/640,0,0,w/640,w/2,w*.56)
+ c.clearRect(-320,-360,640,650)
+ const [,hue,light,deep]=palettes[pattern],time=motion.matches?0:t/1000,age=motion.matches?100:(t-ripple)/1000
+ const tilt=.49,up=sqrt(1-tilt*tilt),after=age-.36
+ const impact=after<0?Math.max(0,age/.36)**2:Math.exp(-after*2.2)
+ const swell=Math.max(0,after)
+ const cy=-5-5*sin(1.15*time)-14*expRock(swell)*sin(6*swell)
+ function expRock(t){return Math.exp(-1.45*t)}
+ function aura(x,y,r,power){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,hue);g.addColorStop(1,hue+'00');c.globalAlpha=power;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ aura(0,0,295,.09);aura(0,cy,68,.17)
+ c.save();c.scale(1,tilt);aura(0,0,64+impact*36,.12+.22*impact);c.restore()
+ c.globalCompositeOperation='lighter'
+ for(let j=1;j<=88;j++){
+  const r=j*3.47,n=Math.round(15+r*.96),d=r-after*74
+  const blend=Math.min(1,r/85), pulse=after<0?0:Math.min(1,after*6)*Math.exp(-d*d/4600)
+  const base=r*.115-time*1.15, amp=6+6*Math.exp(-r/110)
+  const winding=5.4*Math.log(r/130)-time*.32
+  for(let k=0;k<n;k++){
+   const a=tau*(k+.5*(j%2))/n, z=sin(a)
+   const x=r*cos(a),depth=r*z
+   let bend, lift
+   if(pattern===0){
+    // Broad rays breathe outward with the lantern.
+    const ray=cos(8*a+.22*sin(time*.46))
+    bend=ray*(.63+.22*sin(time*.63))
+    lift=2.6*ray*sin(base*.5)
+   }else if(pattern===1){
+    // Two curling crests pass around the lily.
+    const arm=2*a+winding+.24*sin(3*a-time*.28)
+    bend=1.18*sin(arm)
+    lift=5*cos(arm)
+   }else{
+    // A diagonal swell crosses the circular wake.
+    const swell=x*.028+depth*.013-time*.92
+    bend=.84*cos(swell)+.36*sin(2*a-time*.35)
+    lift=6*sin(swell)
+   }
+   const phase=base+blend*bend
+   const wave=pulse?pulse*sin(.141*d+.48*blend*bend):0
+   const y=depth*tilt-wave*31-amp*sin(phase)-blend*lift
+   const glint=depth>0&&Math.abs(x)<76?Math.exp(-((x/(23+8*wave))**2+((y-25)/60)**2))*(.55+.45*cos(phase)):0
+   const shine=.5+.5*cos(phase+.32*blend*bend)
+   const size=1.15+shine*1.2+wave*.4+glint*.85
+   c.globalAlpha=(1-(r/310)**4)*Math.min(1,.17+.54*shine+.23*Math.abs(wave)+glint*.78)*(.85+z*.15)
+   c.fillStyle=glint>.22||Math.abs(wave)>.45||shine>.9?light:shine>.35?hue:deep
+   c.fillRect(x-size/2,y-size/2,size,size)
+  }
+ }
+ // Project folded triangular panels using the water's viewing angle.
+ const yaw=-.19+.08*sin(time*.52),roll=(pattern===0?.31:pattern===1?.56:1)*(.045*sin(time*1.15+.8)+.19*expRock(swell)*sin(7*swell))
+ function project([x,h,z]){
+  const u=x*cos(roll)-h*sin(roll),v=h*cos(roll)+x*sin(roll)
+  return [u*cos(yaw)-z*sin(yaw),cy+tilt*(u*sin(yaw)+z*cos(yaw))-up*v]
+ }
+ function fold(A,B,C,power){
+  const [a,b,d]=[A,B,C].map(project)
+  c.globalCompositeOperation='source-over'
+  c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineTo(...d);c.closePath()
+  c.globalAlpha=.94;c.fillStyle='#111b21';c.fill()
+  c.globalAlpha=power*.38;c.fillStyle=hue;c.fill()
+  c.strokeStyle=light;c.lineWidth=.95;c.globalAlpha=.84;c.stroke()
+  c.globalCompositeOperation='lighter'
+  const n=Math.ceil(Math.hypot(b[0]-d[0],b[1]-d[1])/3.4)
+  const steps=Math.ceil(Math.max(Math.hypot(a[0]-b[0],a[1]-b[1]),Math.hypot(a[0]-d[0],a[1]-d[1]))/3.2)
+  for(let j=1;j<=steps;j++){
+   const f=j/steps,count=Math.ceil(n*f)
+   for(let i=0;i<=count;i++){
+    const u=i/count,x=a[0]*(1-f)+f*(b[0]*(1-u)+d[0]*u),y=a[1]*(1-f)+f*(b[1]*(1-u)+d[1]*u)
+    const edge=!i||i===count||j===steps
+    c.fillStyle=edge?light:hue;c.globalAlpha=edge?.91:power
+    c.fillRect(x-.85,y-.85,1.7,1.7)
+    if(y<cy){
+     const ry=cy-y
+     c.globalAlpha=.21*power*(1-ry/130)
+     c.fillRect(x+5*sin(ry*.21-time*2),cy+ry*.76+3*sin(ry*.16+time),2.7,1)
+    }
+   }
+  }
+ }
+ function polar(a,r,h){return [r*cos(a),h,r*sin(a)]}
+ if(pattern===0){
+  // Pleated paper lantern. The middle unfolds as the two ends draw closer.
+  const flare=(1-Math.exp(-5*Math.max(0,age)))*Math.exp(-.78*swell)
+  const breath=.5+.5*sin(time*1.35)
+  const open=flare+.045*breath
+  const turn=.18+.12*sin(.62*time)+open*.28
+  const ring=(i,r,h)=>polar(i*tau/6+turn,r,h)
+  const waist=40+17*open,cap=104-15*open
+  c.globalCompositeOperation='lighter'
+  aura(0,cy-51,105+128*flare,.11+.43*flare)
+  c.save();c.scale(1,tilt);aura(0,50,78+145*flare,.14+.44*flare);c.restore()
+  const panels=[]
+  function facet(a,b,d,p){
+   panels.push({a,b,d,p,z:(a[2]+b[2]+d[2])*up+(a[1]+b[1]+d[1])*tilt})
+  }
+  for(let i=0;i<6;i++){
+   const base=j=>ring(j,31,10),rim=j=>ring(j,25,cap)
+   const peak=ring(i+.5,waist,cap*.5+5)
+   const seam=ring(i,waist*.74,cap*.5+5)
+   const next=ring(i+1,waist*.74,cap*.5+5)
+   facet(ring(i,37,1),base(i),base(i+1),.32)
+   facet(ring(i,37,1),base(i+1),ring(i+1,37,1),.58)
+   facet(base(i),base(i+1),peak,.45+.35*flare)
+   facet(base(i),seam,peak,.28)
+   facet(base(i+1),next,peak,.64)
+   facet(rim(i),seam,peak,.39)
+   facet(rim(i+1),next,peak,.76)
+   facet(rim(i),rim(i+1),peak,.6+.35*flare)
+   facet(rim(i),rim(i+1),[0,cap+13,0],.37)
+  }
+  panels.sort((a,b)=>a.z-b.z)
+  for(const {a,b,d,p} of panels)fold(a,b,d,p)
+  c.globalCompositeOperation='lighter'
+  aura(...project([0,cap*.52,20]),47+52*flare,.36+.12*breath+.5*flare)
+  mist(c,...project([0,cap*.52,20]),21+26*flare,light,.23+.46*flare)
+ }else if(pattern===1){
+  // Fold each petal along a raised central crease. Outer petals open first.
+  const petals=[]
+  for(let layer=0;layer<3;layer++){
+   const n=9-layer*2,delay=Math.max(0,age-layer*.16)
+   const bloom=(1-Math.exp(-3*delay))*Math.exp(-.165*Math.max(0,delay-1.6)**2)
+   for(let i=0;i<n;i++){
+    const a=tau*i/n+layer*2.4+.12*sin(time*.55)+.23*bloom
+    const angle=.68+.35*layer-(.6-.055*layer)*bloom+.045*sin(time*1.35+2*a)
+    const length=83-11*layer,r=length*cos(angle),h=length*sin(angle)
+    const root=polar(a,4,3),tip=polar(a,r+7,h+7),mid=polar(a,r*.6+5,h*.38+5)
+    const wing=s=>[mid[0]-s*(17-layer*3)*sin(a),mid[1]+13,mid[2]+s*(17-layer*3)*cos(a)]
+    petals.push({root,tip,mid,left:wing(-1),right:wing(1),depth:sin(a+yaw)*r,layer})
+   }
+  }
+  petals.sort((a,b)=>a.depth-b.depth)
+  for(const {root,tip,mid,left,right,layer} of petals){
+   fold(root,left,mid,.24);fold(root,mid,right,.42)
+   fold(tip,left,mid,.46+.08*layer);fold(tip,mid,right,.8)
+  }
+  c.globalCompositeOperation='lighter'
+  aura(0,cy-24,56,.12+.24*impact)
+ }else{
+ const stern=[-62,25,0],bow=[67,25,0],keel=[-4,0,11],rail=[-5,20,19]
+ // The gust reaches the smaller sail a moment later. Each crease
+ // bows toward the viewer while the two mast edges stay fixed.
+ function gust(delay){
+  const s=Math.max(0,age-delay)
+  const fill=(1-Math.exp(-s*6))*Math.exp(-.93*Math.max(0,s-.7)**2)
+  return s>4?0:fill*(.74+.26*sin(9*s-.7))
+ }
+ const main=gust(0),jib=gust(.19)
+ const top=[1,128,0],foot=[1,30,0],pleat=[-19-5*main,36+6*main,12+18*main]
+ fold([0,20,-20],stern,bow,.42)
+ fold(top,[-51+10*main,30+11*main,18*main],pleat,.48+.24*main)
+ fold(top,pleat,foot,.87-.32*main)
+ const head=[7,104,0],tack=[7,31,0],corner=[53-9*jib,31+12*jib,14*jib]
+ if(jib>0){
+  const ridge=[7+19*jib,31+8*jib,23*jib]
+  fold(head,tack,ridge,.65+.27*jib)
+  fold(head,ridge,corner,.65-.31*jib)
+ }else fold(head,tack,corner,.65)
+ fold(stern,rail,keel,.84)
+ fold(bow,rail,keel,.38)
+ fold(keel,stern,[-36,0,0],.46)
+ fold(keel,bow,[37,0,0],.75)
+ }
+ c.globalAlpha=1;c.globalCompositeOperation='source-over'
+}
+function paintPond(){lastPaint=-1e6;pond(performance.now())}
+new ResizeObserver(paintPond).observe($('pond'))
+motion.addEventListener('change',paintPond)
+$('patterns').addEventListener('click',paintPond)
+const deadlineKey='dumbwatch.deadline', plantedKey=deadlineKey+'.planted'
+let planted=0,arrival=0
+let deadline='',dateOpen=false,dayKey='',remaining=null,treeFrame,treePaint=-100
+try{deadline=localStorage.getItem(deadlineKey)||''}catch{}
+function localDay(now){return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())}
+function saveDay(value){
+ if(value===deadline&&value)return
+ deadline=value
+ planted=value?Date.now():0
+ try{
+  if(value){
+   localStorage.setItem(plantedKey,JSON.stringify({date:value,start:planted}))
+   localStorage.setItem(deadlineKey,value)
+  }else{
+   localStorage.removeItem(deadlineKey)
+   localStorage.removeItem(plantedKey)
+  }
+ }
+ catch{$('dateWarning').textContent='This browser couldn’t save the change for your next visit.'}
+}
+let pendingDay='',monthIndex=0
+const asDay=v=>new Date(v+'T12:00:00')
+// Months 12–23 are January through December of the following year.
+const lastDeadlineDay=today=>(Number(today.slice(0,4))+1)+'-12-31'
+const monthFor=date=>date.getMonth()+12*(date.getFullYear()-asDay(dayKey).getFullYear())
+function drawMonth(focusDay){
+ const start=asDay(dayKey),year=start.getFullYear(),first=new Date(year,monthIndex,1,12)
+ $('monthTitle').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'})
+ $('earlier').disabled=monthIndex===start.getMonth()
+ $('later').disabled=monthIndex===23
+ const grid=$('calendar')
+ grid.replaceChildren()
+ for(let i=1;i<=new Date(year,monthIndex+1,0).getDate();i++){
+  const date=new Date(year,monthIndex,i,12),key=localDay(date)
+  const b=document.createElement('button')
+  b.type='button';b.textContent=i;b.dataset.day=key;b.disabled=key<dayKey
+  b.ariaLabel=date.toLocaleDateString('en-US',{dateStyle:'full'})
+  b.ariaPressed=String(pendingDay===key)
+  if(key===dayKey)b.setAttribute('aria-current','date')
+  if(i===1)b.style.gridColumn=(first.getDay()+6)%7+1
+  b.tabIndex=-1
+  b.onclick=()=>{
+   pendingDay=key
+   drawMonth(key);paintTree()
+  }
+  grid.append(b)
+ }
+ const active=grid.querySelector('[data-day="'+(focusDay||pendingDay)+'"]')||grid.querySelector(':enabled')
+ active.tabIndex=0
+ if(focusDay)active.focus({preventScroll:true})
+ $('chooseDate').querySelector('.primary').disabled=!pendingDay
+ const daysLeft=(Date.parse(pendingDay)-Date.parse(dayKey))/86400000
+ $('pendingCount').textContent=!pendingDay?'Deadline':daysLeft===0?'Today':daysLeft===1?'1 day left':daysLeft+' days left'
+ $('datePreview').textContent=pendingDay?asDay(pendingDay).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'Select a day'
+}
+function turnPage(step){
+ monthIndex+=step;drawMonth()
+ if(document.activeElement===document.body||document.activeElement.disabled)$('calendar').querySelector('[tabindex="0"]').focus()
+}
+$('earlier').onclick=()=>turnPage(-1)
+$('later').onclick=()=>turnPage(1)
+$('calendar').onkeydown=e=>{
+ const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key]
+ if(!step)return
+ e.preventDefault()
+ const date=asDay(e.target.dataset.day)
+ date.setDate(date.getDate()+step)
+ const key=localDay(date)
+ if(key<dayKey||key>lastDeadlineDay(dayKey))return
+ monthIndex=monthFor(date);drawMonth(key)
+}
+$('chooseDate').onkeydown=e=>{if(e.key==='Escape')editDay(false)}
+function growth(){
+ // Preview the same initial growth that saving this date would produce.
+ if(!$('chooseDate').hidden&&pendingDay&&pendingDay!==deadline)return pendingDay===dayKey?1:0
+ if(!deadline||arrival<=planted)return 1
+ return Math.max(0,Math.min(1,(Date.now()-planted)/(arrival-planted)))
+}
+function editDay(open){
+ $('chooseDate').hidden=!open;$('dateMain').hidden=open
+ if(open){
+  pendingDay=deadline>=dayKey?deadline:''
+  monthIndex=monthFor(asDay(pendingDay||dayKey))
+  drawMonth(pendingDay||dayKey)
+ }else{
+  updateDay()
+  $('editDate').focus({preventScroll:true})
+ }
+}
+function updateDay(){
+ const today=localDay(new Date()),year=today.slice(0,4)
+ $('chooseDate').hidden=true;$('dateMain').hidden=false
+ dayKey=today
+ if(deadline&&(deadline<year+'-01-01'||deadline>lastDeadlineDay(today)||!Number.isFinite(Date.parse(deadline))))saveDay('')
+ remaining=deadline?Math.round((Date.parse(deadline)-Date.parse(today))/86400000):null
+ // Local midnight keeps growth aligned with the day counter across DST.
+ arrival=deadline?new Date(deadline+'T00:00:00').getTime():0
+ if(deadline&&!planted){
+  planted=Date.now()
+  try{
+   const saved=JSON.parse(localStorage.getItem(plantedKey))
+   if(saved?.date===deadline&&Number.isFinite(saved.start)&&saved.start>0)planted=saved.start
+   else localStorage.setItem(plantedKey,JSON.stringify({date:deadline,start:planted}))
+  }catch{}
+ }
+ const future=remaining>0
+ $('dateHeading').textContent=future?(remaining===1?'Day left':'Days left'):'Deadline'
+ $('days').classList.toggle('words',!future)
+ $('days').textContent=!deadline?'Days to go':future?remaining:remaining===0?'Today':'Date passed'
+ $('dateText').hidden=!deadline
+ $('dateText').textContent=deadline?new Date(deadline+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}):''
+ $('leafNote').hidden=!!deadline&&!future
+ $('leafNote').textContent=deadline?'Your tree will be in full leaf when the day arrives.':'Choose a date and watch your tree grow toward it.'
+ $('dateAction').textContent=deadline?'Change date':'Choose date'
+ $('clearDate').hidden=!deadline
+ paintTree()
+}
+$('editDate').onclick=()=>editDay(true)
+$('cancelDate').onclick=()=>editDay(false)
+$('clearDate').onclick=()=>{saveDay('');updateDay()}
+$('chooseDate').onsubmit=e=>{
+ e.preventDefault()
+ const v=pendingDay,now=localDay(new Date())
+ if(v<now||v>lastDeadlineDay(now)){updateDay();return}
+ saveDay(v);editDay(false)
+}
+setInterval(()=>{
+ if(!dateOpen)return
+ if(dayKey!==localDay(new Date()))updateDay()
+ else if(motion.matches&&deadline&&remaining>0)paintTree()
+},1000)
+window.addEventListener('storage',e=>{if(e.key===deadlineKey){deadline=e.newValue||'';planted=0;updateDay()}})
+// A fixed branching structure keeps each leaf in place as the year passes.
+const branches=[],tips=[]
+let treeSeed=431
+function randomTree(){return (treeSeed=treeSeed*16807%2147483647)/2147483647}
+function branch(x,y,angle,length,level){
+ const X=x+length*sin(angle),Y=y-length*cos(angle)
+ branches.push([x,y,X,Y,level,randomTree()-.5])
+ if(!level){tips.push([X,Y,angle,randomTree()]);return}
+ for(let sign of [-1,1]){
+  const a=angle*.98+sign*(.32+randomTree()*.62)
+  branch(X,Y,a,length*(.63+randomTree()*.29),level-1)
+ }
+}
+branch(0,0,-.06,100,9)
+for(let i=tips.length-1;i>0;i--){
+ const k=Math.floor(randomTree()*(i+1));[tips[i],tips[k]]=[tips[k],tips[i]]
+}
+const xs=tips.map(v=>v[0]),ys=tips.map(v=>v[1])
+const sx=500/(Math.max(...xs)-Math.min(...xs)),sy=413/-Math.min(...ys)
+const lean=(Math.min(...xs)+Math.max(...xs))/2
+const stars=Array.from({length:84},()=>[randomTree()*530-265,randomTree()*430+65,randomTree()*tau])
+// Coordinates for the two other trees are in canvas units, rooted at (0,0).
+function growTree(willow){
+ const branches=[],tips=[]
+ function stem(x,y,X,Y,d,k=0){branches.push([x,y,X,Y,d,k])}
+ function fan(x,y,width,height,d){
+  if(!d){tips.push([x,y,.2+randomTree()*1.55,randomTree()]);return}
+  for(const sign of [-1,1]){
+   const X=x+width*(sign*(.38+.32*randomTree())+.18)
+   const Y=y-height*(.08+1.16*randomTree())+sign*width*.1
+   stem(x,y,X,Y,d-1,randomTree()-.5)
+   fan(X,Y,width*.6,height*.67,d-1)
+  }
+ }
+ if(!willow){
+  // A winding spine supporting staggered windswept pads.
+  const spine=[[0,0],[-46,-93],[13,-151],[-54,-222],[-21,-277],[-54,-323],[3,-360]]
+  for(let j=1;j<spine.length;j++)stem(...spine[j-1],...spine[j],10-j,j%2?.82:-.86)
+  for(const [j,x,y,w] of [[1,-156,-130,58],[2,132,-138,75],[2,61,-181,46],[3,-190,-221,47],[3,73,-244,68],[4,-117,-295,54],[5,73,-318,49],[6,-18,-364,65]]){
+   const [u,v]=spine[j],mx=u+(x-u)*.48,my=y+26
+   stem(u,v,mx,my,7-j*.45,-.42)
+   stem(mx,my,x,y,5,.38)
+   fan(x,y,w,25,6)
+  }
+ }else{
+  // Arching boughs divide into streamers. Flex increases towards each tip.
+  stem(0,0,-9,-116,9,.52)
+  stem(-9,-116,9,-226,8,-.48)
+  stem(9,-226,-14,-311,7,.32)
+  for(const sign of [-1,1])for(let j=0;j<8;j++){
+   const x=sign*(23+j*25+randomTree()*9),y=-408+j*j*2.4+randomTree()*20
+   const [u,v]=j<3?[-14,-311]:j<6?[9,-226]:[-9,-116]
+   const mx=x*.55,my=y+30+randomTree()*24
+   stem(u,v,mx,my,6,sign*.46)
+   stem(mx,my,x,y,4,-sign*.23)
+   for(let k=0;k<3;k++){
+    const reach=8+randomTree()*35,drop=95+randomTree()*135
+    let X=x,Y=y
+    for(let l=1;l<=10;l++){
+     const f=l/10,dx=sign*reach*sin(f*2.1)+(k-1)*18*Math.sqrt(f)
+     const nx=x+dx,ny=y+drop*f*f-19*sin(Math.PI*f)
+     branches.push([X,Y,nx,ny,2-2*f,0,(f-.1)**2,f*f])
+     tips.push([nx,ny,Math.PI+(l%2?1:-1)*(.25+randomTree()*.55),randomTree(),f*f])
+     X=nx;Y=ny
+    }
+   }
+  }
+ }
+ for(let i=tips.length-1;i>0;i--){
+  const j=Math.floor(randomTree()*(i+1));[tips[i],tips[j]]=[tips[j],tips[i]]
+ }
+ return {branches,tips}
+}
+const grove=[{branches,tips},growTree(false),growTree(true)]
+function drawTree(t){
+ const {branches,tips}=grove[pattern]
+ cancelAnimationFrame(treeFrame)
+ if(!dateOpen)return
+ if(!motion.matches)treeFrame=requestAnimationFrame(drawTree)
+ if(t-treePaint<40)return
+ treePaint=t
+ const canvas=$('tree'),c=canvas.getContext('2d'),size=Math.min(1500,Math.round(canvas.clientWidth*2))
+ if(!size)return
+ if(canvas.width!==size)canvas.width=canvas.height=size
+ c.setTransform(size/640,0,0,size/640,size/2,size*.8)
+ c.clearRect(-320,-512,640,640)
+ const [,hue,cream,deep]=palettes[pattern],time=motion.matches?0:t/1000
+ // Fixed ordering lets the same buds unfold continuously at any duration.
+ const progress=growth(),count=1+364*progress
+ function glow(x,y,r,color,alpha){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,color);g.addColorStop(1,color+'00')
+  c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ function dot(x,y,r,color,alpha){
+  c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+ }
+ function point(x,y,flex=0){
+  if(pattern===1){
+   const h=-y/413,gust=sin(time*.93-x*.013+h*2)+.36*sin(time*1.62-x*.026)
+   return [x+h*h*(7+8*gust),y+3*h*gust]
+  }
+  if(pattern===2){
+   const wave=sin(time*1.03-x*.017+y*.008)
+   return [x-y*.012*sin(time*.54)+flex*(14*wave+5*sin(time*.78+y*.027)),y+flex*3*wave]
+  }
+  const h=-y*sy/413
+  return [(x-lean*h)*sx+h*h*(6*sin(.78*time+h*3)+3*sin(.022*x+1.18*time)),y*sy+h*2*sin(time+x*.03)]
+ }
+ glow(0,-235,290,hue,.12)
+ for(const [x,y,p] of stars)dot(x+6*sin(time*.27+p),-y+9*cos(time*.4+p),1.16,cream,.34+.3*sin(p+time))
+ for(let i=0;i<21;i++){
+  const r=12+i*11
+  for(let j=0;j<r*1.4;j++){
+   const a=tau*j/(r*1.4)
+   dot(r*cos(a),r*.22*sin(a)+3*sin(r*.09-time),1.24,hue,(1-i/21)*(.45+.3*cos(r*.09-time)))
+  }
+ }
+ c.lineCap='round'
+ for(const [x,y,X,Y,d,k,f,g] of branches){
+  const [x1,y1]=point(x,y,f),[x2,y2]=point(X,Y,g)
+  const bend=k*(y1-y2)*.34
+  c.beginPath();c.moveTo(x1,y1);if(pattern===1&&d>=4&&Math.abs(k)>=.38&&Math.hypot(x2-x1,y2-y1)>26){
+   const dx=x2-x1,dy=y2-y1
+   if(d>=7)c.bezierCurveTo(x1+bend,y1+dy*.55,x2-bend,y2-dy*.28,x2,y2)
+   else c.bezierCurveTo(x1+dx*.42,y1+5,x2-dx*.35,y2+12,x2,y2)
+  }else if(pattern===2&&d===4)c.quadraticCurveTo(x1+(x2-x1)*.58,y2-17,x2,y2)
+  else c.quadraticCurveTo((x1+x2)/2+bend,(y1+y2)/2,x2,y2)
+  c.strokeStyle=hue;c.globalAlpha=.32+.045*d;c.lineWidth=.75+10*(d/9)**4;c.stroke()
+  if(d>3){c.strokeStyle=cream;c.lineWidth=.85;c.globalAlpha=.64;c.stroke()}
+ }
+ c.globalCompositeOperation='lighter'
+ tips.forEach(([x,y,a,p,f],i)=>{
+  const [X,Y]=point(x,y,f)
+  if(i>=count){dot(X,Y,1.4,hue,.37);return}
+  const unfurl=i===0?1:Math.min(1,(count-i)/Math.min(12,365-i))
+  const shimmer=sin(time*1.5+p*12+X*.012)
+  const color=i===0||p>.75?cream:p>.24?hue:deep
+  glow(X,Y,i===0?24:11,color,(i===0?.6:.22)*unfurl)
+  c.save();c.translate(X,Y);c.rotate(a+.24*shimmer);c.scale(unfurl,unfurl)
+  if(pattern===1)c.scale(.83,.81)
+  if(pattern===2)c.scale(.58,1.36)
+  c.fillStyle=color;c.globalAlpha=.78+.18*shimmer
+  c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(-6,-5,0,-12);c.quadraticCurveTo(6,-5,0,1);c.fill();c.restore()
+ })
+ if(progress===1){const [x,y]=point(tips[0][0],tips[0][1],tips[0][4]);glow(x,y,75,hue,.5);for(let i=0;i<8;i++)dot(x+6*cos(i*tau/8),y+6*sin(i*tau/8),3.6,hue,.84);dot(x,y,4,cream,1)}
+ c.globalAlpha=1;c.globalCompositeOperation='source-over'
+}
+function paintTree(){treePaint=-100;drawTree(performance.now())}
+new ResizeObserver(paintTree).observe($('tree'))
+motion.addEventListener('change',paintTree)
+$('patterns').addEventListener('click',paintTree)
+function changeView(){
+ if($('laps').open)$('laps').close()
+ dateOpen=location.hash==='#deadline'
+ document.body.classList.toggle('deadlineMode',dateOpen)
+ if(dateOpen){updateDay()}else cancelAnimationFrame(treeFrame)
+ paceOpen=location.hash==='#pacer'
+ document.body.classList.toggle('paceMode',paceOpen)
+ if(paceOpen){paceUI();paintPond()}else if(previewing)silence()
+ chronoOpen=location.hash==='#chronometer'
+ document.body.classList.toggle('chronoMode',chronoOpen)
+ if(chronoOpen){dialArt()}
+ chronoControls()
+ clockOpen=location.hash==='#clock'
+ document.body.classList.toggle('clockMode',clockOpen)
+ document.title='DumbWatch · '+(dateOpen?'Deadline':paceOpen?'Pacer':clockOpen?'Clock':chronoOpen?'Chronometer':'Focus timer')
+ document.querySelectorAll('#views a').forEach(a=>a.ariaCurrent=a.hash===(dateOpen?'#deadline':paceOpen?'#pacer':clockOpen?'#clock':chronoOpen?'#chronometer':'#timer')?'page':null)
+ cancelAnimationFrame(frameId)
+ if(clockOpen){setDisplay();fall(0)}else if(!chronoOpen&&!paceOpen&&!dateOpen)draw()
+}
+window.addEventListener('hashchange',changeView)
+motion.addEventListener('change',()=>{cancelAnimationFrame(frameId);fall(0);if(chronoOpen)renderChrono()})
+$('patterns').addEventListener('click',updateTime)
+setInterval(updateTime,250);changeView()
+</script></html>

@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: 'TortugaIQ',
-  description: 'Practice piano timing, articulation and dynamics with PianoLab.',
+  description: 'Practice piano with PianoLab and track your focus time with DumbWatch.',
 }
 
 export default function RootLayout({
