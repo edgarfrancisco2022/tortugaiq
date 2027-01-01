@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>DumbWatch · Focus timer</title>
 <meta name="description" content="A focus timer, chronometer, pacer, deadline and clock in one quiet space.">
+<link rel="canonical" href="https://www.tortugaiq.com/dumbwatch">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TortugaIQ">
+<meta property="og:url" content="https://www.tortugaiq.com/dumbwatch">
+<meta property="og:title" content="DumbWatch · A slightly overengineered focus timer">
+<meta property="og:description" content="A focus timer, chronometer, pacer, deadline and clock in one quiet space.">
+<meta property="og:image" content="https://www.tortugaiq.com/dumbwatch/share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DumbWatch set to one hour beside a looping knot of golden dots.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.tortugaiq.com/dumbwatch/share.png">
 <link rel="icon" href="/dumbwatch/icon.svg">
 <style>
 @font-face{font-family:Geist;src:url('/dumbwatch/type.woff2') format('woff2');font-weight:100 900;font-display:swap}
@@ -352,7 +365,7 @@ let year=focusYear(new Date()),earned=readMinutes()
 function readMinutes(y=year){
  try{return Math.max(0,Number(localStorage.getItem('dw:minutes:'+y))||0)}catch{return 0}
 }
-function liveHours(){return Math.min(5000,earned/60)}
+function liveHours(){return earned/60}
 function finishFocus(){
  // A delayed tick may arrive just after the cutoff for an earlier finish.
  const completedYear=focusYear(new Date(end))
@@ -483,16 +496,16 @@ function draw(now=performance.now()){
 }
 function show(n){
  $('hoursLabel').textContent='Hours in '+year
- hours=n
- $('hours').textContent=n.toLocaleString('en-US');$('earnedBar').style.width=n/50+'%'
- $('art').ariaLabel=palettes[pattern][0]+', '+n+' of 5,000 dots illuminated'
+ hours=Math.min(5000,n) // Only the artwork and progress bar stop at the goal.
+ $('hours').textContent=n.toLocaleString('en-US');$('earnedBar').style.width=hours/50+'%'
+ $('art').ariaLabel=palettes[pattern][0]+', '+hours+' of 5,000 dots illuminated'
  draw()
 }
 function choose(i){
  paintDial(palettes[i])
  pattern=i;paintedAt=-100;document.body.style.setProperty('--accent',palettes[i][1])
  Array.from($('patterns').children).forEach((b,j)=>b.ariaPressed=String(j===i))
- show(hours)
+ show(liveHours())
 }
 palettes.forEach(([name,hue],i)=>{
  const b=document.createElement('button');b.innerHTML='<canvas width="100" height="100" aria-hidden="true"></canvas>'+name
@@ -502,7 +515,7 @@ palettes.forEach(([name,hue],i)=>{
 })
 new ResizeObserver(()=>{paintedAt=-100;draw()}).observe($('art'))
 quietArt.addEventListener('change',()=>draw())
-hours=liveHours();choose(0)
+choose(0)
 let sound='Postlude',player=new Audio('/dumbwatch/sounds/Postlude.mp3')
 function toggleSound(open){$('soundBox').hidden=!open;$('sound').ariaExpanded=String(open);if(!open)player.pause()}
 $('sound').onclick=()=>toggleSound($('soundBox').hidden)
