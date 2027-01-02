@@ -1690,6 +1690,34 @@ function growTree(willow){
  return {branches,tips}
 }
 const grove=[{branches,tips},growTree(false),growTree(true)]
+// Group nearby tips in small cohorts. Keep the original beacon and mature canopy.
+for(const tree of grove){
+ const pool=tree.tips.slice(1,365),ordered=[tree.tips[0]]
+ while(pool.length){
+  const root=pool.shift()
+  ordered.push(root)
+  for(let j=0;j<2&&pool.length;j++){
+   let best=0,score=Infinity
+   pool.forEach(([x,y],k)=>{
+    const d=Math.hypot(x-root[0],y-root[1]),cost=Math.abs(d-24)
+    if(cost<score){best=k;score=cost}
+   })
+   ordered.push(pool.splice(best,1)[0])
+  }
+ }
+ tree.tips=ordered.concat(tree.tips.slice(365))
+}
+// Growth is measured in fractions of the saved deadline, independent of frame rate.
+function leafAge(i,p,progress){
+ if(!i)return 1
+ if(i>=365)return 0
+ const j=i-1
+ const start=(3*Math.floor(j/3)+(j%3)*.68)/363
+ const span=j===363?20:14+12*p
+ const birth=start*344
+ const duration=Math.min(span,364-birth)
+ return Math.max(0,Math.min(1,(364*progress-birth)/duration))
+}
 function drawTree(t){
  const {branches,tips}=grove[pattern]
  cancelAnimationFrame(treeFrame)
@@ -1704,7 +1732,7 @@ function drawTree(t){
  c.clearRect(-320,-512,640,640)
  const [,hue,cream,deep]=palettes[pattern],time=motion.matches?0:t/1000
  // Fixed ordering lets the same buds unfold continuously at any duration.
- const progress=growth(),count=1+364*progress
+ const progress=growth()
  function glow(x,y,r,color,alpha){
   const g=c.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,color);g.addColorStop(1,color+'00')
@@ -1750,12 +1778,21 @@ function drawTree(t){
  c.globalCompositeOperation='lighter'
  tips.forEach(([x,y,a,p,f],i)=>{
   const [X,Y]=point(x,y,f)
-  if(i>=count){dot(X,Y,1.4,hue,.37);return}
-  const unfurl=i===0?1:Math.min(1,(count-i)/Math.min(12,365-i))
+  const age=leafAge(i,p,progress)
+  if(!age){dot(X,Y,1.4,hue,.37);return}
   const shimmer=sin(time*1.5+p*12+X*.012)
   const color=i===0||p>.75?cream:p>.24?hue:deep
+  const wake=Math.min(1,age*80),young=(1-age)*wake
+  const open=Math.min(1,Math.max(0,(age-.08)/.92))
+  const unfurl=Math.sqrt(open*(2-open))
+  if(young){
+   glow(X,Y,18+5*shimmer,hue,young*.65)
+   dot(X,Y,1.4+young*(2+.36*shimmer),cream,Math.min(1,.37+young))
+  }
+  if(!open)return
   glow(X,Y,i===0?24:11,color,(i===0?.6:.22)*unfurl)
-  c.save();c.translate(X,Y);c.rotate(a+.24*shimmer);c.scale(unfurl,unfurl)
+  c.save();c.translate(X,Y);c.rotate(a+(.24+.14*young)*shimmer)
+  c.scale(unfurl*(.46+.54*unfurl),unfurl)
   if(pattern===1)c.scale(.83,.81)
   if(pattern===2)c.scale(.58,1.36)
   c.fillStyle=color;c.globalAlpha=.78+.18*shimmer
