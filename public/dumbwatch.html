@@ -7,14 +7,14 @@
 <meta property="og:url" content="https://www.tortugaiq.com/dumbwatch">
 <meta property="og:title" content="DumbWatch · A slightly overengineered focus timer">
 <meta property="og:description" content="A focus timer, chronometer, pacer, deadline and clock in one quiet space.">
-<meta property="og:image" content="https://www.tortugaiq.com/dumbwatch/share.png">
+<meta property="og:image" content="https://www.tortugaiq.com/dumbwatch/share.png?v=soft-ink">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="DumbWatch set to one hour beside a looping knot of golden dots.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://www.tortugaiq.com/dumbwatch/share.png">
-<link rel="icon" href="/dumbwatch/icon.svg">
+<meta name="twitter:image" content="https://www.tortugaiq.com/dumbwatch/share.png?v=soft-ink">
+<link rel="icon" href="/dumbwatch/icon.svg?v=soft-ink">
 <style>
 @font-face{font-family:Geist;src:url('/dumbwatch/type.woff2') format('woff2');font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
@@ -310,20 +310,16 @@ body:has(#laps[open]){overflow:hidden}
 const $=s=>document.getElementById(s),tau=Math.PI*2,{sin,cos,sqrt}=Math
 const svg=play=>'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+(play?'M4 1.5v13L15 8Z':'M3 2h3v12H3zm7 0h3v12h-3z')+'"/></svg>'
 // Four staggered ripples, 60 dots in total. Tilt the surface toward the viewer.
-function paintDial([,hue,light,deep]){
+function paintDial([,hue]){
  const dots=[6,12,18,24].flatMap((count,row)=>
   Array.from({length:count},(_,col)=>{
    const a=tau*col/count+.37*row
    const grain=sin(row*43+col*19)
    const radius=4.05*(row+1)+.38*sin(3*a+row)+.19*grain
-   const v=sin(a)*radius/16
    const x=radius*cos(a)+.42*sin(row*1.5)
    const y=.82*radius*sin(a)+.68*sin(2*a+row*1.4)
-   const crest=cos(a*2+row*.84+.6)
-   const depth=Math.max(0,Math.min(1,.56+.33*crest-.18*v+.13*grain))
-   const r=.75+depth*.99+.14*grain
-   const fill=depth>.8?light:depth>.38?hue:deep
-   return '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)+'" fill="'+fill+'" opacity="'+(.58+.42*depth).toFixed(2)+'"/>'
+   const r=1.18+.09*grain
+   return '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)+'" fill="'+hue+'" opacity="'+(.78+.08*grain).toFixed(2)+'"/>'
   }))
  $('brand').innerHTML='<g stroke="none" transform="rotate(-22)">'+dots.join('')+'</g>'
 }
